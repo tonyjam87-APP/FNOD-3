@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Five Nights of Darkness 3</title>
+<link href="https://fonts.googleapis.com/css2?family=Nosifer&family=Creepster&display=swap" rel="stylesheet">
+<style>
+  :root { --verde:#3f3; --rojo:#e00; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:#000; color:#ddd; font-family:"Segoe UI", Tahoma, Geneva, Verdana, sans-serif; overflow:hidden; user-select:none; -webkit-user-select:none; }
+  button { font-family:inherit; }
+
+  /* ---------- escenario 16:9 (todo se ubica en % sobre esto) ---------- */
+  .stage { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    width:min(100vw, calc(100vh * 16 / 9)); height:min(100vh, calc(100vw * 9 / 16)); overflow:hidden; background:#000; }
+  .fondo { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .capa { position:absolute; pointer-events:none; }
+
+  /* ---------- ingreso ---------- */
+
+    /* --- PANTALLA DE CARGA (después del nombre, antes de la presentación) --- */
+    #cargaScreen { position:fixed; inset:0; z-index:49990; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
+      background:radial-gradient(circle at 50% 40%, #1a0000, #000 70%); color:#ddd; font-family:inherit; transition:opacity .6s; text-align:center; padding:16px; }
+    #cargaScreen.lista { opacity:0; pointer-events:none; }
+    #cargaTitulo { font-size:clamp(26px,5vw,48px); color:#e00; letter-spacing:3px; text-shadow:0 0 12px #600; }
+    #cargaBarra { width:min(70vw,460px); height:14px; border:2px solid #600; border-radius:8px; overflow:hidden; background:#110000; }
+    #cargaBarra i { display:block; height:100%; width:0; background:linear-gradient(90deg,#600,#e00); transition:width .3s; }
+    #cargaPct { font-size:clamp(16px,2.6vw,22px); }
+    #cargaNota { font-size:clamp(12px,1.8vw,15px); color:#888; }
+    #cargaReintentar { display:none; padding:10px 24px; font-size:18px; background:#300; color:#fff; border:2px solid #e00; border-radius:8px; cursor:pointer; }
+  #loginScreen { position:fixed; inset:0; z-index:50000; background:radial-gradient(circle at 50% 40%, #001020, #000 70%);
+    display:flex; align-items:center; justify-content:center; }
+  .login-box { text-align:center; display:flex; flex-direction:column; gap:14px; align-items:center; padding:20px; max-width:90vw; }
+  .login-box h2 { color:#c00; font-size:clamp(22px,4vw,44px); margin:0; text-shadow:0 0 12px #f00; letter-spacing:2px; font-weight:bold; }   /* igual que en el 1 y el 2 */
+  #loginSaludo { margin:0; font-size:clamp(14px,2vw,22px); color:#eee; min-height:1em; }
+  #loginNombre { font-size:clamp(16px,2.2vw,24px); padding:10px 14px; width:min(340px,80vw); background:#111; color:#fff; border:2px solid #600; border-radius:6px; text-align:center; font-family:inherit; }
+  #loginBtn { font-size:clamp(16px,2vw,22px); padding:10px 34px; background:#600; color:#fff; border:2px solid #f00; border-radius:6px; cursor:pointer; }
+  #loginOtro { background:none; border:none; color:#888; text-decoration:underline; cursor:pointer; font-size:14px; }
+  .login-box small { color:#777; font-size:12px; }
+
+  /* ---------- menú ---------- */
+  #menu { position:fixed; inset:0; z-index:4000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
+    background:linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,.85)), url("https://raw.githubusercontent.com/tonyjam87-APP/FNOD-3/main/CAM07%20Escenario.jpg") center/cover; text-align:center; padding:16px; }
+  #menu h1 { font-family:'Nosifer', cursive; font-weight:normal; color:#e00; font-size:clamp(24px,5.8vw,82px); margin:0; line-height:.95; text-shadow:0 0 18px #900, 0 4px 0 #300; }
+  #menu h2 { margin:0; color:#9bf; font-size:clamp(14px,2vw,22px); letter-spacing:4px; }
+  #menu .botones { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+  .btn-menu { background:#300; color:#fff; border:2px solid #e00; padding:12px 30px; font-size:clamp(16px,2vw,24px); border-radius:6px; cursor:pointer; letter-spacing:2px; }
+  .btn-menu:disabled { opacity:.6; cursor:wait; }
+  .btn-menu.sec { background:#111; border-color:#666; }
+  .pant { display:none; flex-direction:column; align-items:center; justify-content:center; gap:18px; width:100%; max-width:1100px; }
+  .pant.activa { display:flex; }
+  .ficha.activa { flex-direction:row; gap:4%; }
+  .ficha-foto { width:38%; height:min(70vh,560px); display:flex; align-items:flex-end; justify-content:center;
+    background:radial-gradient(ellipse at 50% 85%, rgba(120,0,0,.45), transparent 65%); }
+  .ficha-foto img { max-width:100%; max-height:100%; object-fit:contain; filter:drop-shadow(0 0 18px rgba(0,0,0,.9)); }
+  .ficha-foto img.sombra { filter:brightness(0) drop-shadow(0 0 14px rgba(200,0,0,.7)); }
+  .ficha-texto { width:52%; text-align:left; }
+  .ficha-texto h3, .tit-hist { font-family:'Nosifer', cursive; font-weight:normal; color:#e00; font-size:clamp(22px,4.2vw,56px); margin:0 0 .2em; letter-spacing:1px; text-shadow:0 0 14px #700; }
+  .ficha-desc, .historia { font-size:clamp(14px,1.9vw,22px); line-height:1.5; color:#ddd; margin:0; }
+  .ficha-desc { font-size:clamp(11px,1.45vw,18px); line-height:1.45; max-height:62vh; overflow-y:auto; }
+  .ficha-desc p { margin:0 0 .6em; } .ficha-desc strong { color:#e33; }
+  .historia { max-width:900px; text-align:center; font-size:clamp(11px,1.45vw,17px); max-height:72%; overflow-y:auto; }
+  .historia p { margin:0 0 .7em; }
+  .nav { position:absolute; bottom:22px; background:#222; color:#fff; border:1px solid #555; padding:10px 18px; border-radius:6px; font-size:clamp(13px,1.5vw,17px); cursor:pointer; }
+  #navAnt { left:22px; } #navSig { right:22px; }
+  @media (max-width:700px) { .ficha.activa { flex-direction:column; } .ficha-foto { width:80%; height:45vh; } .ficha-texto { width:90%; text-align:center; } }
+  #ayuda { display:none; max-width:min(760px,92vw); max-height:60vh; overflow:auto; text-align:left; background:rgba(0,0,0,.85); border:1px solid #444; padding:16px 20px; border-radius:8px; font-size:clamp(12px,1.5vw,16px); line-height:1.5; }
+  #ayuda b { color:#f66; }
+
+  /* ---------- oficina (cabaña) ---------- */
+  #juego { position:fixed; inset:0; display:none; }
+  .vista { display:none; }
+  .vista.activa { display:block; }
+  .flecha { position:absolute; top:50%; transform:translateY(-50%); z-index:30; width:6%; height:22%; background:rgba(0,0,0,.35); color:#ccc; border:1px solid #555;
+    font-size:clamp(18px,3vw,40px); cursor:pointer; border-radius:8px; }
+  .flecha:hover { background:rgba(60,60,60,.6); }
+  #flechaIzq { left:1%; } #flechaDer { right:1%; }
+  .accion { position:absolute; z-index:31; background:rgba(10,10,10,.75); color:#ddd; border:2px solid #777; border-radius:8px; padding:.6em 1em;
+    font-size:clamp(11px,1.4vw,18px); cursor:pointer; letter-spacing:1px; }
+  .accion.on { border-color:#3f3; color:#9f9; box-shadow:0 0 10px #3f3 inset; }
+  .accion:disabled { opacity:.35; cursor:not-allowed; }
+
+  /* animatrónicos en la oficina */
+  .enPuerta { position:absolute; bottom:15%; height:68%; display:none; filter:brightness(.55) contrast(1.15); }
+  .enPuerta.adentro { bottom:0; height:96%; filter:brightness(.7) contrast(1.15); z-index:5; }
+  /* lobo y zorro se paran AFUERA, en el porche: se ven solo por el hueco de la puerta */
+  .huecoPuerta { position:absolute; overflow:hidden; pointer-events:none; }
+  .huecoPuerta img { position:absolute; left:50%; bottom:7%; height:72%; transform:translateX(-50%); display:none; filter:brightness(.5) contrast(1.15); }
+  #ventanaCaja { position:absolute; left:31.6%; top:7%; width:38.4%; height:34%; overflow:hidden; pointer-events:none; }
+  #ciervoVentana { position:absolute; left:50%; top:4%; height:170%; transform:translateX(-50%); display:none; filter:brightness(.45) saturate(.7); }
+  /* zona de los troncos apilados al costado de la chimenea: tocándola echás leña */
+  #btnLena { position:absolute; left:83.5%; top:57%; width:16%; height:26%; cursor:pointer; z-index:8; border-radius:10px; transition:box-shadow .2s, background .2s; }
+  #btnLena .tronco { position:absolute; width:26%; filter:brightness(.42) saturate(.7) hue-rotate(-8deg); transition:opacity .2s; pointer-events:none; }
+  .troncoVolando { position:absolute; z-index:9; pointer-events:none; filter:brightness(.5) saturate(.7); }
+  #btnLena:hover { box-shadow:0 0 18px 4px rgba(255,140,40,.45) inset; background:rgba(255,140,40,.08); }
+  #btnLena span { position:absolute; left:50%; bottom:-14%; transform:translateX(-50%); font-size:clamp(10px,1.2vw,15px); color:#fc8; background:rgba(0,0,0,.55); padding:2px 8px; border-radius:6px; white-space:nowrap; }
+  #btnLena.tirada { animation:tirada .35s; }
+  @keyframes tirada { 50% { box-shadow:0 0 30px 10px rgba(255,140,40,.7) inset; } }
+  #btnLena[disabled] { pointer-events:none; opacity:.4; }
+  #buhoOficina { position:absolute; left:50%; bottom:0; height:92%; transform:translateX(-50%); display:none; filter:brightness(.6) contrast(1.15); z-index:6; pointer-events:none; }
+  .capaFull { position:absolute; inset:0; width:100%; height:100%; display:none; pointer-events:none; }
+  #fuegoChimenea { animation:titila .18s infinite alternate; transition:opacity .6s; }
+  @keyframes titila { 0%{ filter:brightness(.9); transform:scale(1,1); } 50%{ filter:brightness(1.12); } 100%{ filter:brightness(.97); transform:scale(1.004,1.01); } }
+  /* el mapache asoma desde el agujero de la trampilla abierta */
+  #trampillaCaja { position:absolute; left:39%; top:52%; width:22%; height:41%; overflow:hidden; pointer-events:none; }
+  #mapacheTrampilla { position:absolute; left:50%; bottom:-38%; height:105%; transform:translateX(-50%); display:none; filter:brightness(.5); }
+  #brilloTrampilla { position:absolute; left:36%; top:82%; width:28%; height:14%; border-radius:50%; background:radial-gradient(ellipse, rgba(255,170,60,.55), transparent 70%); display:none; }
+  #luzTrampilla { position:absolute; left:30%; top:70%; width:40%; height:30%; background:radial-gradient(ellipse at 50% 70%, rgba(200,225,255,.45), transparent 65%); display:none; mix-blend-mode:screen; }
+  #zorrinoChimenea { position:absolute; left:64%; bottom:25%; height:24%; display:none; filter:brightness(.55); pointer-events:none; }   /* no se lo puede tocar: solo se va con el fuego o después de tirar el gas */
+  /* el murciélago se mete en la cabaña y se cuelga sobre el botón de la puerta: no lo podés tocar */
+  .murcielagoPuerta { position:absolute; width:13%; display:none; filter:brightness(.75); z-index:32; pointer-events:none; transform:translateX(-50%) scaleY(-1); }   /* colgado cabeza abajo del marco */
+  .vista.golpe { animation:golpe .35s; }
+  @keyframes golpe { 0%{transform:translate(0,0)} 20%{transform:translate(-8px,3px)} 40%{transform:translate(7px,-2px)} 60%{transform:translate(-4px,2px)} 100%{transform:translate(0,0)} }
+
+  /* máscara */
+  #mascaraNegra { position:absolute; inset:0; width:100%; height:100%; z-index:39; display:none; pointer-events:none; }
+  /* gas del zorrino */
+  #gas { position:fixed; inset:0; z-index:950; pointer-events:none; opacity:0; transition:opacity 1.2s; background:radial-gradient(circle, rgba(90,160,40,.35), rgba(40,90,10,.75)); backdrop-filter:blur(7px) hue-rotate(40deg); -webkit-backdrop-filter:blur(7px); }
+  #gas.activo { opacity:1; }
+
+  /* ---------- cámaras ---------- */
+  #camaras { position:fixed; inset:0; z-index:900; display:none; background:#000; }
+  #camaras.abiertas { display:block; }
+  #camMundo { position:absolute; inset:0; animation: paneoCam 14s ease-in-out infinite; filter: contrast(1.08) saturate(.85); }
+  @keyframes paneoCam { 0%,10% { transform:scale(1.07) translateX(-2.6%); } 45%,55% { transform:scale(1.07) translateX(2.6%); } 90%,100% { transform:scale(1.07) translateX(-2.6%); } }
+  .anim { position:absolute; display:none; filter:brightness(.62) contrast(1.1); }
+  #ruidoCam { position:absolute; inset:0; width:100%; height:100%; opacity:.12; mix-blend-mode:screen; image-rendering:pixelated; pointer-events:none; }
+  #lineasCam { position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 2px, transparent 2px 4px); }
+  #bandaCam { position:absolute; left:0; right:0; height:14%; top:-15%; pointer-events:none; background:linear-gradient(180deg, transparent, rgba(255,255,255,.07) 45%, rgba(255,255,255,.12) 50%, rgba(255,255,255,.07) 55%, transparent); animation: bandaBaja 7s linear infinite; }
+  @keyframes bandaBaja { 0% { top:-15%; } 60%,100% { top:105%; } }
+  #camStage.corte { filter:contrast(1.5) brightness(1.35) saturate(.4); translate:7px 0; }
+  #sinSenal { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:#111; color:#eee; font-size:clamp(18px,3vw,40px); letter-spacing:6px; }
+  #sinSenal canvas { position:absolute; inset:0; width:100%; height:100%; opacity:.5; image-rendering:pixelated; }
+  #sinSenal span { position:relative; background:#000; padding:.3em .8em; }
+  #camLabel { position:absolute; top:3%; left:2.5%; color:var(--verde); font-size:clamp(16px,2.4vw,32px); text-shadow:0 0 6px #0f0; z-index:5; }
+  #rec { position:absolute; top:3%; right:2.5%; color:#fff; font-size:clamp(14px,2vw,26px); z-index:5; }
+  #rec::before { content:"●"; color:#e00; margin-right:.3em; animation:parp 1s steps(1) infinite; }
+  @keyframes parp { 50% { opacity:0; } }
+  #mapaCaja { position:absolute; right:1.5%; bottom:2%; width:27%; aspect-ratio:4/3; opacity:.6; transition:opacity .2s; z-index:6; }
+  #mapaCaja:hover { opacity:.95; }
+  #mapaCaja img { width:100%; height:100%; opacity:.85; }
+  .cam-btn { position:absolute; width:12.4%; height:9%; transform:translate(-50%,-50%); background:rgba(0,0,0,.35); color:#cfe; border:1px solid rgba(200,220,255,.6);
+    font-size:clamp(8px,.95vw,14px); border-radius:4px; cursor:pointer; padding:0; }
+  .cam-btn.actual { background:rgba(0,255,0,.5); color:#fff; }
+  .cam-btn.apagada { background:rgba(120,0,0,.55); }
+  #btnReiniciar { position:absolute; left:2.5%; bottom:3%; z-index:6; display:none; }
+
+  /* ---------- HUD ---------- */
+  #hud { position:fixed; top:10px; left:50%; transform:translateX(-50%); z-index:960; display:none; gap:24px; background:rgba(0,0,0,.55); padding:6px 18px; border-radius:8px; font-size:clamp(13px,1.6vw,20px); }
+  #hud span b { color:#fff; }
+  #energiaBar { display:inline-block; width:90px; height:10px; border:1px solid #888; vertical-align:middle; margin-left:6px; }
+  #energiaBar i { display:block; height:100%; width:100%; background:#3c3; }
+  .btn-vista { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); z-index:960; display:none;
+    background:rgba(0,0,0,.6); color:#3f3; border:2px solid #3f3; border-radius:8px; padding:10px 26px; font-size:clamp(14px,1.6vw,22px); letter-spacing:2px; cursor:pointer; }
+  #btnMascara { position:fixed; bottom:16px; right:16px; z-index:960; display:none; }
+  /* daño de las puertas (golpes del oso) */
+  #danoPuerta { position:fixed; top:58px; left:10px; z-index:960; display:none; background:rgba(0,0,0,.55); padding:6px 10px; border-radius:8px; font-size:clamp(10px,1.2vw,14px); line-height:1.6; }
+  #danoPuerta .tit { color:#ccc; letter-spacing:1px; margin-bottom:2px; }
+  #danoPuerta .fila { display:flex; align-items:center; gap:6px; }
+  #danoPuerta .barra { width:clamp(60px,9vw,110px); height:9px; border:1px solid #888; background:#111; }
+  #danoPuerta .barra i { display:block; height:100%; width:0; background:#3c3; transition:width .3s, background .3s; }
+  #danoPuerta .rota { color:#f33; font-weight:bold; }
+
+  /* ---------- jumpscare y pantallas ---------- */
+  #jumpscare { position:fixed; inset:0; z-index:20000; background:#000; display:none; overflow:hidden; }
+  #jsImg { position:absolute; left:50%; top:55%; height:90%; transform:translate(-50%,-50%) scale(.5); filter:brightness(.8) contrast(1.3); }
+  #jsFlash { position:absolute; inset:0; background:#f00; opacity:0; }
+  #jsVideo { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; display:none; }
+  /* CRÉDITOS (igual que en el 1 y el 2) */
+  #creditsScreen { position:fixed; inset:0; background:black; color:white; z-index:22000; display:none; justify-content:center; align-items:center; text-align:center; overflow:hidden; }
+  .credits-container { animation:scrollCredits 25s linear forwards; }
+  .credits-container h1 { font-family:'Nosifer', cursive; font-weight:normal; color:red; font-size:clamp(24px, 4vw, 56px); margin-bottom:40px; }
+  .credits-container p { font-size:clamp(14px, 1.5vw, 22px); margin:20px 0; }
+  .fin { margin-top:50px; font-size:clamp(16px, 2vw, 28px); color:red; }
+  @keyframes scrollCredits { 0% { transform:translateY(100%); } 100% { transform:translateY(-120%); } }
+  #btnCreditos { position:absolute; bottom:30px; left:50%; transform:translateX(-50%); padding:12px 25px; background:#222; border:2px solid #555; color:white; cursor:pointer; font-size:clamp(13px, 1vw, 17px); z-index:22001; }
+  #btnCreditos:hover { background:#444; }
+  #parque { position:fixed; inset:0; width:100%; height:100%; border:0; z-index:30000; background:#000; display:none; }
+  #btnParque { background:#0b2a12; border-color:#3c6; }
+  #btnParque.bloqueado { background:#1a1a1a; border-color:#555; color:#888; cursor:not-allowed; }
+  #pantalla { position:fixed; inset:0; z-index:21000; background:rgba(0,0,0,.92); display:none; flex-direction:column; align-items:center; justify-content:center; gap:20px; text-align:center; padding:16px; }
+  #pantalla h1 { font-family:'Nosifer', cursive; font-weight:normal; font-size:clamp(28px,6vw,80px); margin:0; color:#e00; }
+  #pantalla p { font-size:clamp(16px,2.4vw,30px); margin:0; }
+  #pantalla .botones { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+
+  #girar { display:none; position:fixed; inset:0; z-index:60000; background:#000; color:#fff; align-items:center; justify-content:center; text-align:center; font-size:22px; padding:20px; }
+  @media (max-width:900px) and (orientation:portrait) { #girar { display:flex; } }
+  /* el mapa de cámaras queda arriba del botón de la máscara (antes lo tapaba en la CAM 08) */
+  #mapaCaja { bottom:76px; }
+  /* botones de puerta más chicos (entran en la pared al costado de la puerta) y CÁMARAS/CABAÑA más chicos y abajo (no tapan la trampilla) */
+  #btnPuertaIzq, #btnPuertaDer, #btnTrampilla { font-size:clamp(9px,.95vw,13px); padding:.45em .7em; }
+  .btn-vista { bottom:6px; padding:6px 18px; font-size:clamp(12px,1.2vw,17px); }
+  /* celular acostado (pantalla baja): botones más chicos */
+  @media (max-height:500px) {
+    .btn-vista { padding:5px 14px; font-size:12px; bottom:8px; border-width:1.5px; letter-spacing:1px; }
+    #btnMascara { bottom:8px; right:8px; }
+    .accion { font-size:10px; padding:.45em .7em; border-width:1.5px; }
+    #mapaCaja { bottom:44px; width:25%; }
+    #hud { top:4px; padding:3px 12px; gap:14px; }
+    #danoPuerta { top:36px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- INGRESO -->
+  <div id="cargaScreen">
+    <div id="cargaTitulo">CARGANDO...</div>
+    <div id="cargaBarra"><i id="cargaRelleno"></i></div>
+    <div id="cargaPct">0%</div>
+    <div id="cargaNota">Preparando la noche… con datos puede tardar un poco.</div>
+    <button id="cargaReintentar" onclick="location.reload()">REINTENTAR</button>
+  </div>
+<div id="loginScreen">
+  <div class="login-box">
+    <h2 id="loginTitulo">¿CÓMO TE LLAMÁS?</h2>
+    <p id="loginSaludo"></p>
+    <input id="loginNombre" type="text" maxlength="20" placeholder="Tu nombre" autocomplete="off">
+    <button id="loginBtn" onclick="entrarJugador()">ENTRAR</button>
+    <button id="loginOtro" onclick="cambiarJugador()" style="display:none;">No soy yo</button>
+    <small>Tu nombre queda registrado cuando entrás al juego.</small>
+  </div>
+</div>
+
+<!-- MENÚ -->
+<div id="menu">
+  <section class="pant activa">
+    <h1>FIVE NIGHTS<br>OF DARKNESS 3</h1>
+    <h2>BOSQUE ENCANTADO</h2>
+  </section>
+  <section class="pant">
+    <h3 class="tit-hist">LA HISTORIA</h3>
+    <div class="historia">
+      <p>Lejos de la ciudad, en medio del bosque, abrió el parque de diversiones "Bosque Encantado". Su atracción estrella era la Cabaña del Terror: un recorrido a cielo abierto donde los animales del bosque cobraban vida para asustar a los visitantes, y el show de los leñadores, donde el oso y el lobo cortaban troncos al ritmo de la música.</p>
+      <p>El éxito fue tan grande que el dueño, un herrero que fabricaba él mismo a sus animatrónicos, empezó a planear dos negocios más fuera del parque. Pero una noche, durante una prueba del show, algo falló. La motosierra no se detuvo, y el sereno que hacía la ronda no tuvo tiempo de escapar.</p>
+      <p>El dueño no llamó a nadie. No quería policía ni preguntas, ni que su sueño terminara antes de empezar. Escondió el cuerpo dentro del traje del búho, que todavía no estaba terminado, y esperó a que todo se calmara. Días después volvió de noche para sacarlo y enterrarlo en el bosque. Pero el traje estaba vacío. Y el búho ya no estaba en su lugar.</p>
+      <p>Desde esa noche, cuando cae el sol, se escucha un búho en el bosque. Es la misma ronda que hacía el sereno, pero al revés: ya no los apaga… los despierta. Cada noche canta un poco más fuerte, y cada noche se mueven más rápido.</p>
+      <p>Ahora te toca cuidar el parque. Encerrado en la vieja cabaña, solo tenés las cámaras, las puertas y los postigos. Afuera, el bosque está despierto… y el búho te está buscando.</p>
+    </div>
+  </section>
+  <section class="pant ficha" data-q="oso">
+    <div class="ficha-foto"><img data-img="oso" alt=""></div>
+    <div class="ficha-texto"><h3>URSAX</h3><div class="ficha-desc"><p><strong>Origen del nombre:</strong> De <em>ursus</em>, "oso" en latín, y <em>axe</em>, "hacha" en inglés: el leñador más grande del show.</p><p><strong>Altura:</strong> 2,4 m · <strong>Peso:</strong> 320 kg</p><p><strong>Mecánica:</strong> Puede venir por cualquiera de las dos puertas. Si está abierta, entra y se para adentro de la cabaña. Si está cerrada, la golpea: cada puerta aguanta 10 golpes por noche.</p><p><strong>Advertencia:</strong> Cerrarle la puerta no lo frena. Solo la máscara: ponétela y te va a confundir con uno de ellos.</p></div></div>
+  </section>
+  <section class="pant ficha" data-q="lobo">
+    <div class="ficha-foto"><img data-img="lobo" alt=""></div>
+    <div class="ficha-texto"><h3>LYKAON</h3><div class="ficha-desc"><p><strong>Origen del nombre:</strong> Un rey de la mitología griega al que Zeus convirtió en lobo como castigo.</p><p><strong>Altura:</strong> 2,1 m · <strong>Peso:</strong> 190 kg</p><p><strong>Mecánica:</strong> Ataca siempre por la puerta derecha. Mientras lo mirás en las cámaras, no se mueve.</p><p><strong>Advertencia:</strong> Cuando lo veas en el porche (CAM 08), cerrá la puerta derecha.</p></div></div>
+  </section>
+  <section class="pant ficha" data-q="zorro">
+    <div class="ficha-foto"><img data-img="zorro" alt=""></div>
+    <div class="ficha-texto"><h3>VULPIS</h3><div class="ficha-desc"><p><strong>Origen del nombre:</strong> De <em>vulpes</em>, "zorro" en latín.</p><p><strong>Altura:</strong> 1,8 m · <strong>Peso:</strong> 140 kg</p><p><strong>Mecánica:</strong> Ataca siempre por la puerta izquierda. Se camufla y casi no se lo ve en las cámaras.</p><p><strong>Advertencia:</strong> Mirá bien la CAM 01: si lo descubrís en el porche, cerrá la puerta izquierda.</p></div></div>
+  </section>
+  <section class="pant ficha" data-q="mapache">
+    <div class="ficha-foto"><img data-img="mapache" alt=""></div>
+    <div class="ficha-texto"><h3>BANDITO</h3><div class="ficha-desc"><p><strong>Origen del nombre:</strong> De <em>bandido</em>, por el antifaz negro que tienen los mapaches alrededor de los ojos, como el de un ladrón. Y le hace honor: sube por la trampilla en la oscuridad para robarte la energía.</p><p><strong>Altura:</strong> 1,3 m · <strong>Peso:</strong> 90 kg</p><p><strong>Mecánica:</strong> Sube por la trampilla del piso con su farol. Si no la cerrás en 5 segundos, te roba energía.</p><p><strong>Advertencia:</strong> Podés dejar la trampilla cerrada de antes, pero cerrada gasta energía.</p></div></div>
+  </section>
+  <section class="pant ficha" data-q="ciervo">
+    <div class="ficha-foto"><img data-img="ciervo" alt=""></div>
+    <div class="ficha-texto"><h3>WENDINOX</h3><div class="ficha-desc"><p><strong>Origen del nombre:</strong> De <em>Wendigo</em>, la criatura con cuernos que, según las leyendas de los pueblos del norte de América, acecha en los bosques helados, y <em>Nox</em>, "noche" en latín. El espíritu del bosque que caza en la oscuridad.</p><p><strong>Altura:</strong> 2,6 m (con cuernos) · <strong>Peso:</strong> 260 kg</p><p><strong>Mecánica:</strong> Se asoma por la ventana del frente y golpea el vidrio.</p><p><strong>Advertencia:</strong> Cerrá los postigos antes de que rompa el vidrio y entre.</p></div></div>
+  </section>
+  <section class="pant ficha" data-q="murcielago">
+    <div class="ficha-foto"><img data-img="murcielago" alt=""></div>
+    <div class="ficha-texto"><h3>VESPER</h3><div class="ficha-desc"><p><strong>Origen del nombre:</strong> "Atardecer" en latín: la hora en que salen los murciélagos.</p><p><strong>Altura:</strong> 0,6 m (1,5 m con las alas abiertas) · <strong>Peso:</strong> 15 kg</p><p><strong>Mecánica:</strong> Entra a la cabaña y se cuelga del marco de una puerta: mientras está ahí, no la podés cerrar.</p><p><strong>Advertencia:</strong> No ataca, pero te deja sin defensa justo cuando más la necesitás.</p></div></div>
+  </section>
+  <section class="pant ficha" data-q="zorrino">
+    <div class="ficha-foto"><img data-img="zorrino" alt=""></div>
+    <div class="ficha-texto"><h3>MEPHITIS</h3><div class="ficha-desc"><p><strong>Origen del nombre:</strong> Es el nombre científico del zorrino, y también el de la diosa romana de los gases venenosos.</p><p><strong>Altura:</strong> 1,1 m · <strong>Peso:</strong> 60 kg</p><p><strong>Mecánica:</strong> Recorre el parque hasta el techo de la cabaña. Si el fuego está apagado, baja por la chimenea y tira su gas.</p><p><strong>Advertencia:</strong> Mantené el fuego prendido con la leña: tenés 10 troncos por noche.</p></div></div>
+  </section>
+  <section class="pant ficha" data-q="buho">
+    <div class="ficha-foto"><img data-img="buho" alt=""></div>
+    <div class="ficha-texto"><h3>STRIX</h3><div class="ficha-desc"><p><strong>Origen del nombre:</strong> En la mitología romana, el ave nocturna de mal agüero.</p><p><strong>Altura:</strong> 2 m · <strong>Peso:</strong> 180 kg</p><p><strong>Mecánica:</strong> Desde la primera noche rompe las cámaras sin que nadie lo vea. En la noche 6 aparece en persona. Nadie sabe qué hay dentro de su traje.</p><p><strong>Advertencia:</strong> Reiniciá cada cámara quedándote a mirarla 5 segundos. En la noche 6 el muelle es siempre la última cámara que rompe: cuando se apaga, aparece en la cabaña. Ponete la máscara hasta que se vaya.</p></div></div>
+  </section>
+  <section class="pant">
+    <div id="noche-titulo" style="font-family:'Nosifer',cursive;font-size:clamp(30px,6vw,80px);color:#e00;">NOCHE 1</div>
+    <div class="botones">
+      <button class="btn-menu" id="btnJugar" disabled onclick="empezarNoche()">CARGANDO... (0%)</button>
+      <button class="btn-menu sec" onclick="toggleAyuda()">CÓMO SE JUEGA</button>
+      <button class="btn-menu bloqueado" id="btnParque" onclick="abrirParque()">🔒 MODO PARQUE 3D</button>
+    </div>
+  <div id="ayuda">
+    Sos el guardia nocturno del <b>Bosque Encantado</b>. Sobreviví de las 12 a las 6 AM encerrado en la cabaña.<br><br>
+    <b>Controles:</b> ◀ ▶ (o flechas del teclado) para mirar las paredes · <b>Enter</b> abre y cierra las cámaras · <b>1 a 9</b> abren cada cámara ·
+    <b>Q</b> puerta izquierda · <b>E</b> puerta derecha · <b>A</b> trampilla · <b>D</b> postigos de la ventana · <b>F</b> echar leña (F de fuego) · <b>Espacio</b> máscara · <b>R</b> reiniciar cámara. Como en el FNOD 2, cada cosa funciona solo si estás mirando ahí: las puertas desde su pared, los postigos y la trampilla de frente, la leña mirando la chimenea, y la máscara en las paredes de las puertas (o de frente si aparece el búho). Desde las cámaras no se puede accionar nada.<br><br>
+    <b>Oso:</b> puede venir por cualquier puerta. Si está abierta, entra y se para adentro de la cabaña: ponete la máscara, mira y se va. Si está cerrada, la golpea: cada puerta aguanta 10 golpes por noche; si la rompe, ese lado queda abierto hasta el final.<br>
+    <b>Lobo:</b> viene siempre por la derecha y solo avanza cuando no lo mirás. Cuando lo veas en el porche (CAM 08), cerrá la puerta.<br>
+    <b>Zorro:</b> viene siempre por la izquierda y casi no se ve en las cámaras. Cuando lo veas en el porche (CAM 01), cerrá la puerta.<br>
+    <b>Mapache</b> (desde la noche 4): abre la trampilla desde abajo y, si no la cerrás en 5 segundos, te roba 7% de energía. Cerrale la trampilla y se va (cerrada gasta energía).<br>
+    <b>Ciervo</b> (desde la noche 3): se asoma por la ventana y golpea el vidrio. Cerrá los postigos antes de que lo rompa.<br>
+    <b>Murciélago:</b> se cuelga de una puerta y la traba un rato.<br>
+    <b>Zorrino</b> (desde la noche 2): recorre las cámaras hasta el techo de la cabaña. Si cuando llega el fuego está prendido, se vuelve; si está apagado, baja por la chimenea: prendé el fuego para que se vaya, o tira su gas y se va. Tenés 10 troncos por noche.<br>
+    <b>Búho:</b> desde la noche 1, sin que lo veas, rompe las cámaras de a una. Andá a la cámara sin señal, tocá REINICIAR CÁMARA y quedate mirándola 5 segundos. De la noche 1 a la 5, aunque rompa todas, no te ataca. En la noche 6 rompe más rápido y la última que rompe es siempre el muelle (CAM 05): cuando se apaga, aparece en la cabaña. Ponete la máscara hasta que se vaya; si no, te atrapa (ojo: aparece de frente, desde las puertas no lo ves). Cuando se va vuelve al muelle y esa cámara se arregla sola: aprovechá para arreglar otras antes de que la rompa de nuevo.
+  </div>
+  </section>
+  <button class="nav" id="navAnt" onclick="pasarPant(-1)">Anterior</button>
+  <button class="nav" id="navSig" onclick="pasarPant(1)">Siguiente</button>
+</div>
+
+<!-- JUEGO -->
+<div id="juego">
+  <div class="stage" id="ofiStage">
+    <!-- frente -->
+    <div class="vista activa" id="vFrente">
+      <img class="fondo" id="imgFrente" alt="">
+      <img class="capaFull" id="trampillaAbierta" alt="">
+      <div id="ventanaCaja"><img id="ciervoVentana" alt=""></div>
+      <div id="brilloTrampilla" class="capa"></div>
+      <div id="trampillaCaja"><img id="mapacheTrampilla" alt=""></div>
+      <img id="buhoOficina" alt="">
+      <div id="luzTrampilla" class="capa"></div>
+      <button class="accion" id="btnPostigos" style="left:50%;top:6.3%;transform:translateX(-50%);" onclick="accionVista()">POSTIGOS (D)</button>
+      <button class="accion" id="btnTrampilla" style="left:66%;top:90%;" onclick="toggleTrampilla()">TRAMPILLA (A)</button>
+    </div>
+    <!-- izquierda -->
+    <div class="vista" id="vIzq">
+      <img class="fondo" id="imgIzq" alt="">
+      <div class="huecoPuerta" style="left:9.5%;top:13%;width:25.5%;height:70%;"><img id="fueraIzq" alt=""></div>
+      <img class="enPuerta" id="animIzq" style="left:23.5%;transform:translateX(-50%);" alt="">
+      <img class="murcielagoPuerta" id="batIzq" style="left:24%;top:9%;" alt="">
+      <img class="capaFull" id="fuegoChimenea" alt="">
+      <img id="zorrinoChimenea" alt="">
+      <div id="btnLena" onclick="echarLena()" title="Echar leña"><span id="lenaTxt">🔥 LEÑA 10</span></div>
+      <button class="accion" id="btnPuertaIzq" style="left:.8%;top:55%;" onclick="accionVista()">PUERTA</button>
+    </div>
+    <!-- derecha -->
+    <div class="vista" id="vDer">
+      <img class="fondo" id="imgDer" alt="">
+      <div class="huecoPuerta" style="left:61.5%;top:9%;width:20.5%;height:74%;"><img id="fueraDer" alt=""></div>
+      <img class="enPuerta" id="animDer" style="left:73%;transform:translateX(-50%);" alt="">
+      <img class="murcielagoPuerta" id="batDer" style="left:73%;top:12.5%;" alt="">
+      <button class="accion" id="btnPuertaDer" style="left:auto;right:.8%;top:55%;" onclick="accionVista()">PUERTA</button>
+    </div>
+    <button class="flecha" id="flechaIzq" onclick="girar(-1)">◀</button>
+    <button class="flecha" id="flechaDer" onclick="girar(1)">▶</button>
+    <svg id="mascaraNegra" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <defs><mask id="ojos"><rect width="100" height="100" fill="#fff"/>
+        <ellipse cx="36" cy="46" rx="11" ry="15" fill="#000"/><ellipse cx="64" cy="46" rx="11" ry="15" fill="#000"/></mask>
+        <filter id="borde"><feGaussianBlur stdDeviation="1.2"/></filter></defs>
+      <rect width="100" height="100" fill="#050505" mask="url(#ojos)" filter="url(#borde)"/>
+    </svg>
+  </div>
+</div>
+
+<!-- CÁMARAS -->
+<div id="camaras">
+  <div class="stage" id="camStage">
+    <div id="camMundo">
+      <img class="fondo" id="camImg" alt="">
+      <img class="anim" data-q="oso" alt=""><img class="anim" data-q="lobo" alt=""><img class="anim" data-q="zorro" alt="">
+      <img class="anim" data-q="mapache" alt=""><img class="anim" data-q="ciervo" alt=""><img class="anim" data-q="murcielago" alt="">
+      <img class="anim" data-q="zorrino" alt=""><img class="anim" data-q="buho" alt="">
+    </div>
+    <canvas id="ruidoCam" width="160" height="90"></canvas>
+    <div id="lineasCam"></div>
+    <div id="bandaCam"></div>
+    <div id="sinSenal"><canvas id="ruidoSS" width="160" height="90"></canvas><span>SIN SEÑAL</span></div>
+    <div id="camLabel">CAM 07</div>
+    <div id="rec">REC</div>
+    <button class="accion" id="btnReiniciar" onclick="reiniciarCamaras()">🔄 REINICIAR CÁMARA (R)</button>
+    <div id="mapaCaja"><img id="mapaImg" alt=""></div>
+  </div>
+</div>
+
+<div id="gas"></div>
+<div id="hud"><span>🕛 <b id="hora">12 AM</b></span><span>NOCHE <b id="nocheHud">1</b></span><span>⚡ <b id="energia">100%</b><span id="energiaBar"><i></i></span></span></div>
+<button class="btn-vista" id="btnCams" onclick="abrirCamaras()">📷 CÁMARAS</button>
+<button class="btn-vista" id="btnOficina" onclick="cerrarCamaras()">🏠 CABAÑA</button>
+<button class="accion" id="btnMascara" onclick="toggleMascara()">🎭 MÁSCARA (ESPACIO)</button>
+<div id="danoPuerta"><div class="tit">DAÑO DE PUERTA</div>
+  <div class="fila">IZQ <span class="barra"><i id="danoIzq"></i></span> <span class="rota" id="rotaIzq"></span></div>
+  <div class="fila">DER <span class="barra"><i id="danoDer"></i></span> <span class="rota" id="rotaDer"></span></div>
+  <div class="fila" id="filaFuego" style="margin-top:4px">FUEGO <span class="barra"><i id="barraFuego" style="width:100%;background:#f80"></i></span></div>
+</div>
+
+<div id="jumpscare"><img id="jsImg" alt=""><video id="jsVideo" playsinline preload="auto"></video><div id="jsFlash"></div></div>
+<div id="pantalla">
+  <h1 id="pTitulo"></h1>
+  <p id="pTexto"></p>
+  <div class="botones" id="pBotones"></div>
+</div>
+<div id="girar">Girá el celular para jugar 🔄</div>
+
+<script>
+/* ======================= RECURSOS ======================= */
+const R3 = "https://raw.githubusercontent.com/tonyjam87-APP/FNOD-3/main/";
+const R2 = "https://raw.githubusercontent.com/tonyjam87-APP/FNOD-2/main/";
+const U = n => R3 + encodeURIComponent(n);
+const IMG = {
+  cam: { cam01:U("CAM01 Porche izquierdo.jpg"), cam02:U("CAM02 Boleteria.jpg"), cam03:U("CAM03 Campamento.jpg"), cam04:U("CAM04 Tienda de recuerdos.jpg"),
+         cam05:U("CAM05 Muelle.jpg"), cam06:U("CAM06 Banos.jpg"), cam07:U("CAM07 Escenario.jpg"), cam08:U("CAM08 Porche derecho.jpg"), cam09:U("CAM09 Bosque.jpg") },
+  frenteA:U("Cabana frente abierta.jpg"), frenteC:U("Cabana frente cerrada.jpg"),
+  izqA:U("Cabana izquierda abierta.jpg"), izqC:U("Cabana izquierda cerrada.jpg"),
+  derA:U("Cabana derecha abierta.jpg"), derC:U("Cabana derecha cerrada.jpg"),
+  mapa:U("Mapa FNOD 3.png"),
+  oso:U("Oso.png"), lobo:U("Lobo.png"), zorro:U("Zorro.png"), mapache:U("Mapache.png"), ciervo:U("Ciervo.png"),
+  murcielago:U("Murcielago.png"), zorrino:U("Zorrino.png"), buho:U("Buho.png"),
+  trampillaAbierta:U("Trampilla abierta.png"), fuego:U("Fuego chimenea.png")
+};
+// videos de jumpscare (los que no tienen video usan la imagen con zoom)
+const VER_JS = "?v=20261203";   // cambiar este número cada vez que se suban videos nuevos (así no queda el viejo guardado)
+const JSV = { oso:U("Jumpscare Oso.mp4") + VER_JS, lobo:U("Jumpscare Lobo.mp4") + VER_JS, zorro:U("Jumpscare Zorro.mp4") + VER_JS, ciervo:U("Jumpscare Ciervo.mp4") + VER_JS, buho:U("Jumpscare Buho.mp4") + VER_JS };
+const videoCache = {};
+const SND = { puertaCerrada:R2+"Puerta%20Cerrada.mp3", puertaAbierta:R2+"Puerta%20Abierta.mp3", luzON:R2+"Luz%20ON.mp3", luzOFF:R2+"Luz%20OFF.mp3",
+              pasos:R2+"Pasos%20Soporax.mp3", alarma:R2+"Alarma%20del%20reloj.mp3", cancion:U("CANCION.mp3") };
+const audios = {};
+let muteado = false;
+
+/* ---------- precarga: no se juega hasta que cargue todo ---------- */
+
+    /* --- PANTALLA DE CARGA: muestra el avance y desaparece sola cuando está todo --- */
+    function cargaUI(pct, estado){
+      const c = document.getElementById("cargaScreen"); if (!c) return;
+      if (estado === "ok") { document.getElementById("cargaRelleno").style.width = "100%"; document.getElementById("cargaPct").textContent = "100%";
+        c.classList.add("lista"); setTimeout(() => c.style.display = "none", 700); return; }
+      if (estado === "error") { document.getElementById("cargaTitulo").textContent = "ERROR AL CARGAR";
+        document.getElementById("cargaNota").textContent = "Revisá tu conexión a internet y tocá reintentar.";
+        document.getElementById("cargaReintentar").style.display = "block"; return; }
+      document.getElementById("cargaRelleno").style.width = pct + "%";
+      document.getElementById("cargaPct").textContent = pct + "%";
+    }
+(function precargar(){
+  const imgs = [...Object.values(IMG.cam), ...Object.entries(IMG).filter(([k]) => k !== "cam").map(([,v]) => v)];
+  const total = imgs.length + Object.keys(SND).length + Object.keys(JSV).length;
+  let ok = 0, mal = 0; const faltan = [];
+  const btn = document.getElementById("btnJugar");
+  const act = () => {
+    if (mal && ok + mal >= total) { btn.disabled = false; btn.textContent = "ERROR AL CARGAR - TOCÁ PARA REINTENTAR"; btn.title = "No cargó: " + faltan.join(", "); btn.onclick = () => location.reload(); cargaUI(0, "error"); document.getElementById("cargaNota").textContent = "No cargó: " + faltan.join(", ") + ". Revisá tu conexión a internet y tocá reintentar."; return; }
+    btn.textContent = ok >= total ? "A JUGAR" : `CARGANDO... (${Math.floor(ok / total * 100)}%)`;
+    cargaUI(Math.floor(ok / total * 100));
+    if (ok >= total) { btn.disabled = false; cargaUI(100, "ok"); }
+  };
+  const bien = () => { ok++; act(); };
+  const fallo = u => { mal++; faltan.push(decodeURIComponent(u.split("/").pop())); act(); };
+  imgs.forEach(u => { const i = new Image(); i.onload = bien; i.onerror = () => fallo(u); i.src = u; });
+  for (const k in JSV) {                                       // los videos se bajan enteros antes de jugar
+    const bajar = n => fetch(JSV[k]).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+      .then(buf => { videoCache[k] = URL.createObjectURL(new Blob([buf], { type:"video/mp4" })); bien(); })
+      .catch(() => { if (n < 3) setTimeout(() => bajar(n + 1), 1500); else fallo(JSV[k]); });
+    bajar(1);
+  }
+  for (const k in SND) { const a = new Audio(); a.preload = "auto"; a.addEventListener("canplaythrough", bien, { once:true }); a.addEventListener("error", () => fallo(SND[k]), { once:true }); a.src = SND[k]; a.load(); audios[k] = a; }
+})();
+function sonar(k, vol = 1){ const a = audios[k]; if (!a || muteado) return; try { a.currentTime = 0; a.volume = vol; a.play().catch(() => {}); } catch(e) {} }
+
+/* ---------- sonidos sintetizados (provisorios hasta tener los propios) ---------- */
+let actx = null;
+function ctx(){ if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} } if (actx && actx.state === "suspended") actx.resume(); return actx; }
+function ruido(dur, filtro, frec, vol, ataque = .01){
+  const c = ctx(); if (!c || muteado) return;
+  const b = c.createBuffer(1, c.sampleRate * dur, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const s = c.createBufferSource(); s.buffer = b;
+  const f = c.createBiquadFilter(); f.type = filtro; f.frequency.value = frec;
+  const g = c.createGain(); g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(vol, c.currentTime + ataque); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + dur);
+  s.connect(f); f.connect(g); g.connect(c.destination); s.start();
+}
+function tono(f0, f1, dur, vol, tipo = "sawtooth"){
+  const c = ctx(); if (!c || muteado) return;
+  const o = c.createOscillator(); o.type = tipo; o.frequency.setValueAtTime(f0, c.currentTime); o.frequency.exponentialRampToValueAtTime(f1, c.currentTime + dur);
+  const g = c.createGain(); g.gain.setValueAtTime(vol, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + dur);
+  o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + dur);
+}
+const sfx = {
+  grito(){ ruido(1.4, "bandpass", 900, .9, .005); tono(420, 90, 1.3, .35); tono(630, 140, 1.2, .25, "square"); },
+  golpe(){ ruido(.35, "lowpass", 220, 1, .002); tono(70, 40, .3, .6, "sine"); },
+  rasguno(){ for (let i = 0; i < 5; i++) setTimeout(() => ruido(.12, "highpass", 2500, .35), i * 140); },
+  aleteo(){ for (let i = 0; i < 8; i++) setTimeout(() => ruido(.06, "bandpass", 600, .3), i * 70); },
+  gas(){ ruido(2.2, "highpass", 3000, .3, .3); },
+  buho(){ tono(380, 300, .5, .2, "sine"); setTimeout(() => tono(360, 280, .7, .2, "sine"), 600); },
+  estatica(){ ruido(.25, "highpass", 1200, .25); },
+  vidrio(){ ruido(.09, "bandpass", 2600, .55, .001); tono(1400, 900, .08, .12, "triangle"); ruido(.18, "lowpass", 300, .35, .001); },
+  romperVidrio(){ ruido(.9, "highpass", 2500, .8, .001); ruido(.3, "lowpass", 400, .7, .001);
+    for (let i = 0; i < 9; i++) setTimeout(() => tono(2200 + Math.random() * 2500, 1500 + Math.random() * 1500, .12, .12, "triangle"), 60 + i * 70 + Math.random() * 60); }
+};
+
+/* ======================= INGRESO ======================= */
+const WEBHOOK_MAKE = "https://hook.us2.make.com/llo6qhd5yw98h0ckd18bae2ocy2uhxnn";
+const NOMBRE_JUEGO = "FNOD 3";
+function leerGuardado(){ try { return localStorage.getItem("fnod_jugador") || ""; } catch(e) { return ""; } }
+function guardarNombre(n){ try { localStorage.setItem("fnod_jugador", n); } catch(e) {} }
+(function(){
+  const previo = leerGuardado();
+  if (previo) {
+    document.getElementById("loginTitulo").textContent = "VOLVISTE, " + previo.toUpperCase();
+    document.getElementById("loginSaludo").textContent = "El bosque te estaba esperando...";
+    document.getElementById("loginNombre").style.display = "none";
+    document.getElementById("loginOtro").style.display = "inline";
+  }
+  document.getElementById("loginNombre").addEventListener("keydown", e => { if (e.key === "Enter") entrarJugador(); });
+})();
+function cambiarJugador(){
+  document.getElementById("loginTitulo").textContent = "¿CÓMO TE LLAMÁS?";
+  document.getElementById("loginSaludo").textContent = "";
+  const c = document.getElementById("loginNombre"); c.style.display = "inline-block"; c.value = ""; c.focus();
+  document.getElementById("loginOtro").style.display = "none";
+}
+function registrarEntrada(nombre){
+  if (!WEBHOOK_MAKE) return;
+  const a = new Date(), dos = n => String(n).padStart(2, "0");
+  const datos = new URLSearchParams({ usuario:nombre, fecha:dos(a.getDate()) + "/" + dos(a.getMonth() + 1) + "/" + a.getFullYear(), hora:dos(a.getHours()) + ":" + dos(a.getMinutes()), juego:NOMBRE_JUEGO });
+  fetch(WEBHOOK_MAKE + "?" + datos.toString(), { mode:"no-cors" }).catch(() => {});
+}
+function entrarJugador(){
+  const campo = document.getElementById("loginNombre");
+  const nombre = campo.style.display === "none" ? leerGuardado() : campo.value.trim();
+  if (!nombre) { campo.focus(); campo.style.borderColor = "#f00"; return; }
+  guardarNombre(nombre); registrarEntrada(nombre); ctx();
+  document.getElementById("loginTitulo").textContent = "BIENVENIDO, " + nombre.toUpperCase();
+  document.getElementById("loginSaludo").textContent = "...si te atrevés.";
+  campo.style.display = "none"; document.getElementById("loginBtn").style.display = "none"; document.getElementById("loginOtro").style.display = "none";
+  setTimeout(() => { document.getElementById("loginScreen").style.display = "none"; }, 1800);
+}
+function toggleAyuda(){ const a = document.getElementById("ayuda"); a.style.display = a.style.display === "block" ? "none" : "block"; }
+
+/* ======================= CONFIGURACIÓN ======================= */
+const PARAMS = new URLSearchParams(location.search);
+const MODO_FIJO = PARAMS.has("fijo");
+const PRUEBA = PARAMS.get("prueba");                    // ?prueba=gas o ?prueba=puerta
+if (MODO_FIJO) document.addEventListener("DOMContentLoaded", () => { const c = document.getElementById("cargaScreen"); if (c) c.style.display = "none"; });
+let fijoOso = "Izq";                                   // modo fijo: tecla O pasa al oso de una puerta a la otra                 // index.html?fijo  → todos quietos y visibles para acomodar
+let nocheActual = Math.min(6, Math.max(1, parseInt(PARAMS.get("noche")) || 1));   // index.html?noche=3 para probar
+const DURACION_HORA = 60000;
+const VEL = [25, 18, 13, 10, 8, 8];                   // segundos entre movimientos, por noche (como el 2)
+
+// quiénes juegan cada noche: 1 y 2 → 4 · 3, 4 y 5 → 6 · 6 → todos
+function elenco(n){
+  // el búho está desde la noche 1 rompiendo cámaras (no se lo ve); en la 6 aparece en persona
+  const e = ["oso", "lobo", "zorro", "murcielago"];   // noche 1
+  if (n >= 2) e.push("zorrino");                       // noche 2: zorrino (y la leña)
+  if (n >= 3) e.push("ciervo");                        // noche 3: ciervo (y los postigos)
+  if (n >= 4) e.push("mapache");                       // noche 4: mapache (y la trampilla)
+  if (n >= 6) e.push("buho");                          // noche 6: el búho en persona
+  return e;
+}
+const BUHO_CADA = n => n <= 2 ? 30 : n <= 5 ? 20 : 14;   // cada cuántos segundos rompe una cámara
+// patrones (A = 5 cámaras con una repetida, B = 4, C = 3) siguiendo los senderos del mapa
+const PATRONES = {   // entre sus 3 recorridos cada uno pasa por todas las cámaras (lobo y zorro, menos el porche del otro lado)
+  oso:     { A:["cam09","cam07","cam06","cam04","pIzq"], B:["cam02","cam03","cam07","cam09","pDer"], C:["cam07","cam03","cam02","pIzq"], D:["cam06","cam07","cam09","pDer"] },   // por cada puerta uno de 4 y uno de 3; nunca pasa por el muelle (CAM 05)   // 2 por puerta (5 y 4 cámaras); siempre terminan en el porche (CAM 01 / 08)
+  lobo:    { A:["cam06","cam04","cam02","cam04","cam03","pDer"], B:["cam07","cam09","cam06","cam05","pDer"], C:["cam07","cam03","cam05","pDer"] },   // siempre puerta derecha: termina en el porche (CAM 08), nunca pasa por la CAM 01
+  zorro:   { A:["cam09","cam05","cam03","cam05","cam04","pIzq"], B:["cam07","cam06","cam03","cam02","pIzq"], C:["cam06","cam04","cam02","pIzq"] },   // siempre puerta izquierda: termina en el porche (CAM 01), nunca pasa por la CAM 08
+  mapache: { A:["cam07","cam09","cam05","cam09","cam03","trampilla"], B:["cam06","cam04","cam02","cam03","trampilla"], C:["cam02","cam04","cam03","trampilla"] },
+  ciervo:  { A:["cam02","cam04","cam06","cam04","cam03","ventana"], B:["cam09","cam07","cam03","cam05","ventana"], C:["cam07","cam09","cam05","ventana"] },
+  zorrino: { A:["cam06","cam07","cam03","cam07","cam05","chimenea"], B:["cam09","cam05","cam04","cam02","chimenea"], C:["cam04","cam03","cam05","chimenea"] }   // termina en el techo: baja por la chimenea
+};
+const LENTO = { oso:1.5, lobo:1, zorro:1, mapache:1.2, ciervo:1.1, zorrino:1, buho:1.2 };
+// posición en cámaras: [izquierda %, abajo %, alto %] (se ajusta después con ?fijo)
+const POS_BASE = { oso:[8,8,38], lobo:[27,8,40], zorro:[46,8,35], mapache:[63,8,30], ciervo:[36,8,43], murcielago:[64,58,17], zorrino:[80,8,23], buho:[52,30,33] };   // [izq %, abajo %, alto %] en las cámaras
+const POS_CAM = {   // ej.: POS_CAM.cam03 = { oso:[10,8,55] }
+  cam01: { zorro:[28,28,48], oso:[34,14,53] },
+  cam08: { lobo:[47,32,48], oso:[47,16,53] },   // los dos arriba del porche
+  cam02: { zorrino:[51,48,26], oso:[77,57,23], lobo:[25,6,51], ciervo:[40,6,54], mapache:[70,4,39], zorro:[56,6,47] },   // zorrino arriba del molinete, oso cerca del carrusel
+  cam03: { oso:[15,49,38], ciervo:[48,33,44], zorrino:[59,57,22], mapache:[39,62,21], lobo:[27,5,51], zorro:[60,3,48] },   // oso frente a la carpa, ciervo junto a la fogata, zorrino en los troncos, mapache junto a la mochila
+  cam04: { oso:[13,5,45], lobo:[26,5,47], ciervo:[36,5,50], zorro:[47,5,42], mapache:[44,54,23], zorrino:[65,43,22] },   // mapache arriba de la pila de libros, zorrino en la mesa al lado de la caja registradora
+  cam05: { lobo:[24,4,51], zorro:[47,4,46], ciervo:[37,26,50], zorrino:[60,51,21], mapache:[45,51,18] },   // ciervo entre el lobo y el zorro, zorrino en el bote, mapache donde termina el muelle
+  cam06: { oso:[5,3,56], zorrino:[11,17,28], lobo:[14,12,52], ciervo:[24,26,50], zorro:[33,10,50], mapache:[37,4,42] },   // repartidos delante de las dos puertas (HOMBRE y MUJER)
+  cam07: { oso:[6,5,47], lobo:[21,36,42], zorro:[38,39,38], ciervo:[85,30,44], zorrino:[22,17,26], mapache:[66,5,38] },   // lobo y zorro arriba del escenario, ciervo en el bosque, zorrino en el banco
+  cam09: { oso:[33,38,36], zorrino:[18,4,33], lobo:[24,4,53], ciervo:[37,4,56], zorro:[50,4,48], mapache:[62,4,42] },   // oso en medio del camino al bosque, zorrino al lado del lobo
+};
+const NOMBRES = { oso:"URSAX", lobo:"LYKAON", zorro:"VULPIS", mapache:"BANDITO", ciervo:"WENDINOX", murcielago:"VESPER", zorrino:"MEPHITIS", buho:"STRIX" };
+const CAM_MAPA = { cam01:[38,80], cam08:[62,80], cam02:[11,88], cam04:[15,56], cam06:[19,25.3], cam07:[50,14], cam03:[50,48], cam05:[83,56], cam09:[81,22.7] };
+
+/* ======================= ESTADO ======================= */
+let jugando = false, pausado = false, vista = 0;      // vista: -1 izq, 0 frente, 1 der
+let camAbiertas = false, camActual = "cam07";
+let energia = 100, sinEnergia = false, tiempo = 0, hora = 0;
+let puertaIzq = false, puertaDer = false, postigos = false, luzT = false, mascara = false;
+let bloqueo = { Izq:0, Der:0 };                       // segundos que el murciélago traba cada puerta
+const GOLPES_PUERTA = 10;                             // golpes del oso que aguanta cada puerta por noche
+let golpesPuerta = { Izq:0, Der:0 }, puertaRota = { Izq:false, Der:false };
+let A = {};                                           // animatrónicos activos
+let camApagadas = new Set(), reiniciando = 0, camReinicio = null;   // se reinicia de a una cámara, quedándote mirándola
+let zorrinoEst = null, gasT = 0, murcT = 0, zorrinoT = 0, buhoT = 0;
+let trampillaTrabada = false;                          // trampilla cerrada con traba (gasta energía, como las puertas)
+let fuego = 20;                                        // segundos de fuego que quedan en la chimenea: si se apaga, baja el zorrino
+const FUEGO_SEG = 20;                                  // segundos que dura prendido cada tronco
+const FUEGO_MAX = 60;                                  // como mucho se acumulan 3 troncos ardiendo
+const FUEGO_DURA = 0;                                 // segundos que tarda en consumirse de 100 a 0
+const LENA = 35;                                       // cuánto aviva cada tronco
+const TRONCOS_NOCHE = 10;                              // troncos por noche en la pila
+let troncos = TRONCOS_NOCHE;
+const IMG_TRONCO = "data:image/png;base64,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";
+// pila de 10 troncos vistos de punta: 4 abajo, 3, 2 y 1 arriba (se usan de arriba hacia abajo)
+(function armarPila(){
+  const pila = document.getElementById("btnLena"), filas = [4, 3, 2, 1];
+  let n = 0;
+  filas.forEach((cant, f) => {
+    for (let i = 0; i < cant; i++) {
+      const t = document.createElement("img"); t.className = "tronco"; t.src = IMG_TRONCO; t.alt = "";
+      t.style.left = (f * 12.5 + i * 25) + "%"; t.style.bottom = (f * 22) + "%";
+      t.dataset.orden = n; n++;                               // el de arriba (orden más alto) se usa primero
+      pila.insertBefore(t, pila.firstChild);
+    }
+  });
+})();
+function actualizarPila(){
+  document.querySelectorAll("#btnLena .tronco").forEach(t => t.style.opacity = +t.dataset.orden < troncos ? 1 : 0);
+  document.getElementById("lenaTxt").textContent = "🔥 LEÑA " + troncos + " (F)";
+}
+let timers = [];
+const despues = (seg, fn) => timers.push({ t:seg, fn });
+
+document.getElementById("mapaImg").src = IMG.mapa;
+document.querySelectorAll(".anim").forEach(i => i.src = IMG[i.dataset.q]);
+["animIzq","animDer"].forEach(id => document.getElementById(id).src = IMG.oso);
+document.getElementById("ciervoVentana").src = IMG.ciervo;
+document.getElementById("mapacheTrampilla").src = IMG.mapache;
+document.getElementById("zorrinoChimenea").src = IMG.zorrino;
+document.getElementById("buhoOficina").src = IMG.buho;
+document.getElementById("trampillaAbierta").src = IMG.trampillaAbierta;
+document.getElementById("fuegoChimenea").src = IMG.fuego;
+["batIzq","batDer"].forEach(id => document.getElementById(id).src = IMG.murcielago);
+(function botonesMapa(){
+  const caja = document.getElementById("mapaCaja");
+  for (const c in CAM_MAPA) {
+    const b = document.createElement("button"); b.className = "cam-btn"; b.id = "b" + c; b.textContent = "CAM " + c.slice(3);
+    b.style.left = CAM_MAPA[c][0] + "%"; b.style.top = CAM_MAPA[c][1] + "%"; b.onclick = () => abrirCamaras(c); caja.appendChild(b);
+  }
+})();
+
+/* ======================= INICIO DE NOCHE ======================= */
+function empezarNoche(){
+  ctx(); pararMusica();
+  if (PRUEBA === "gas" && nocheActual < 2) nocheActual = 2;          // el zorrino está desde la noche 2
+  document.getElementById("menu").style.display = "none";
+  document.getElementById("pantalla").style.display = "none";
+  document.getElementById("jumpscare").style.display = "none";
+  document.getElementById("juego").style.display = "block";
+  document.getElementById("hud").style.display = "flex";
+  document.getElementById("btnMascara").style.display = "block";
+  document.getElementById("danoPuerta").style.display = "block";
+  document.getElementById("nocheHud").textContent = nocheActual;
+  energia = 100; sinEnergia = false; tiempo = 0; hora = 0; timers = [];
+  puertaIzq = puertaDer = postigos = luzT = mascara = false; bloqueo = { Izq:0, Der:0 };
+  golpesPuerta = { Izq:0, Der:0 }; puertaRota = { Izq:false, Der:false };
+  camApagadas = new Set(); reiniciando = 0; zorrinoEst = null; gasT = 0; murcT = 0; zorrinoT = 0; buhoT = 0;
+  trampillaTrabada = false; fuego = 0; troncos = TRONCOS_NOCHE; actualizarPila();
+  document.getElementById("gas").classList.remove("activo");
+  A = {};
+  for (const q of elenco(nocheActual)) if (PATRONES[q]) { A[q] = { pat:"A", paso:0, pos:null, t:0, ataque:null }; reiniciar(q); }
+  vista = 0; cerrarCamaras(); actualizarTodo(); actualizarHud();
+  activarPantallaCompleta();
+  jugando = true;
+  if (PRUEBA) probar(PRUEBA);
+}
+/* ---- versión de prueba: index.html?prueba=gas (zorrino) o ?prueba=puerta (el oso rompe la puerta) ---- */
+function probar(cual){
+  for (const q in A) A[q].t = -99999;                                 // los demás quietos, para ver solo esto
+  if (cual === "gas" && A.zorrino) {                                  // el zorrino llega al techo con el fuego apagado
+    const z = A.zorrino; z.pat = "C"; z.paso = PATRONES.zorrino.C.length - 1; z.pos = "chimenea"; fuego = 0;
+    vista = -1; empezarAtaque("zorrino"); actualizarTodo();
+  }
+  if (cual === "puerta" && A.oso) {                                   // el oso llega a la puerta izquierda y la puerta está cerrada
+    const o = A.oso; o.pat = "A"; o.paso = PATRONES.oso.A.length - 1; o.pos = "pIzq"; puertaIzq = true;
+    for (const q in A) if (q !== "oso" && A[q].pos === "pIzq") A[q].pos = null;
+    vista = -1; empezarAtaque("oso"); actualizarTodo();
+  }
+}
+// nunca dos animatrónicos en el mismo lugar (como en el 2)
+const ocupada = (pos, q) => Object.keys(A).some(o => o !== q && A[o].pos === pos);
+function reiniciar(q){
+  const a = A[q], pats = Object.keys(PATRONES[q]).sort(() => Math.random() - .5);
+  const p = pats.find(x => !ocupada(PATRONES[q][x][0], q)) || pats[0];   // arranca por un recorrido cuya 1ª cámara esté libre
+  a.pat = p; a.paso = 0; a.pos = PATRONES[q][p][0]; a.ataque = null; a.t = 0;
+  if (ocupada(a.pos, q)) { a.pos = null; a.paso = -1; }                  // todas ocupadas: espera afuera y entra en el próximo turno
+}
+
+/* ======================= BUCLE PRINCIPAL (se pausa con el celular vertical) ======================= */
+const mqGirar = window.matchMedia("(max-width: 900px) and (orientation: portrait)");
+const verPausa = () => { pausado = mqGirar.matches; };
+verPausa(); mqGirar.addEventListener ? mqGirar.addEventListener("change", verPausa) : mqGirar.addListener(verPausa);
+
+let ultimo = performance.now();
+setInterval(() => {
+  const ahora = performance.now(), dt = Math.min(.25, (ahora - ultimo) / 1000); ultimo = ahora;
+  if (!jugando || pausado || MODO_FIJO) return;
+  // relojes pendientes
+  for (const t of timers) t.t -= dt;
+  const listos = timers.filter(t => t.t <= 0); timers = timers.filter(t => t.t > 0); listos.forEach(t => t.fn());
+  if (!jugando) return;
+  // hora
+  tiempo += dt * 1000; if (tiempo >= DURACION_HORA) { tiempo = 0; avanzarHora(); if (!jugando) return; }
+  // energía
+  if (!sinEnergia) {
+    let gasto = .11 + (puertaIzq ? .22 : 0) + (puertaDer ? .22 : 0) + (postigos ? .18 : 0) + (trampillaTrabada ? .15 : 0) + (luzT ? .3 : 0) + (camAbiertas ? .05 : 0);
+    energia -= gasto * dt; if (energia <= 0) { energia = 0; corteEnergia(); }
+    actualizarHud();
+  }
+  // murciélago traba puertas
+  for (const l of ["Izq","Der"]) if (bloqueo[l] > 0) { bloqueo[l] -= dt; if (bloqueo[l] <= 0) { bloqueo[l] = 0; actualizarTodo(); } }
+  // movimientos
+  const v = VEL[nocheActual - 1];
+  for (const q in A) {
+    const a = A[q];
+    if (a.ataque) { tickAtaque(q, dt); continue; }
+    a.t += dt;
+    if (a.t >= v * LENTO[q]) {
+      a.t = 0;
+      if (q === "lobo" && camAbiertas && camActual === a.pos) continue;     // el lobo no avanza si lo mirás
+      avanzar(q);
+    }
+  }
+  if (hayZorrino() && fuego > 0) { fuego = Math.max(0, fuego - dt); if (fuego <= 0) actualizarTodo(); else actualizarFuego(); }
+  tickMurcielago(dt); tickZorrino(dt); tickBuho(dt);
+  if (reiniciando > 0) {
+    if (!camAbiertas || camActual !== camReinicio) { reiniciando = 0; camReinicio = null; actualizarCamara(); }   // te fuiste: se corta el reinicio
+    else {
+      const antes = Math.ceil(reiniciando); reiniciando -= dt;
+      if (reiniciando <= 0) { reiniciando = 0; camApagadas.delete(camReinicio); camReinicio = null; actualizarCamara(); }
+      else if (Math.ceil(reiniciando) !== antes) actualizarCamara();
+    }
+  }
+}, 100);
+
+function avanzar(q){
+  const a = A[q];
+  let ruta = PATRONES[q][a.pat];
+  if (ocupada(ruta[a.paso + 1], q)) {                                     // la siguiente está ocupada: salta a la 2ª cámara del recorrido largo (como en el 2)
+    const P = PATRONES[q];
+    const libre = ([x, i]) => /^cam/.test(P[x][i]) && P[x][i] !== a.pos && !ocupada(P[x][i], q);
+    let opciones = [["A", 1], ...Object.keys(P).map(x => [x, 0])].filter(libre);   // si esa también está ocupada, a la 1ª de otro recorrido
+    if (!opciones.length) opciones = Object.keys(P).flatMap(x => P[x].map((c, i) => [x, i])).filter(libre).sort(() => Math.random() - .5);   // si no, a cualquier cámara libre de sus recorridos (así nunca se trancan)
+    if (!opciones.length) return;                                         // todo ocupado: se queda donde está
+    const [x, i] = opciones[0];
+    a.pat = x; a.paso = i; a.pos = P[x][i]; actualizarTodo(); return;
+  }
+  a.paso++; a.pos = ruta[a.paso];
+  if (["pIzq","pDer","trampilla","ventana","chimenea","oficina"].includes(a.pos)) empezarAtaque(q);
+  if (a.paso === ruta.length - 2 && (q === "oso")) sonar("pasos", .7);   // pasos pesados del oso antes de llegar
+  actualizarTodo();
+}
+
+/* ======================= ATAQUES ======================= */
+function empezarAtaque(q){
+  const a = A[q];
+  a.ataque = { t:0, golpes:0, visto:0 };
+  if (q === "mapache") sfx.rasguno();
+}
+function puertaDe(pos){ return pos === "pIzq" ? "Izq" : "Der"; }
+function puertaCerrada(l){ return l === "Izq" ? puertaIzq : puertaDer; }
+function tickAtaque(q, dt){
+  const a = A[q], at = a.ataque; at.t += dt;
+  if (q === "oso") {
+    const l = puertaDe(a.pos);
+    if (puertaCerrada(l)) {                                    // puerta cerrada: la golpea (aguanta 10 golpes en toda la noche)
+      at.visto = 0; at.adentro = 0;
+      if (at.t >= 2.5) {
+        at.t = 0; golpesPuerta[l]++; sfx.golpe(); sacudir(l);
+        if (golpesPuerta[l] >= GOLPES_PUERTA) romperPuerta(l);
+      }
+    } else if (mascara) {                                       // está adentro, parado en la puerta: con la máscara mira y se va
+      at.visto += dt; if (at.visto >= 3) { reiniciar(q); actualizarTodo(); }
+    } else {                                                     // adentro y sin máscara
+      at.visto = 0; at.adentro = (at.adentro || 0) + dt; if (at.adentro >= 4) return morir("oso");
+    }
+    return;
+  }
+  if (q === "lobo" || q === "zorro") {
+    const l = puertaDe(a.pos);
+    if (puertaCerrada(l)) { if (at.t >= 1) { reiniciar(q); actualizarTodo(); } return; }
+    if (at.t >= 5) return morir(q);
+    return;
+  }
+  if (q === "buho") {                                          // entró a la cabaña
+    if (at.t < 0.05) sfx.buho();
+    if (mascara) { at.visto += dt; if (at.visto >= 3) { delete A.buho; buhoT = 0; camApagadas.delete("cam05"); actualizarTodo(); } return; }   // con la máscara se va y vuelve al muelle (esa cámara se arregla sola): tenés tiempo de arreglar otras antes de que la rompa de nuevo
+    at.visto = 0; if (at.t >= 3) return morir(q);              // sin la máscara: 3 segundos
+    return;
+  }
+  if (q === "zorrino") {                                        // llegó al techo de la cabaña
+    if (!at.abajo) {
+      if (fuego > 0) { if (at.t >= 1) { reiniciar(q); actualizarTodo(); } return; }   // fuego prendido: no puede bajar, vuelve a su recorrido
+      at.abajo = true; at.t = 0; ruido(.6, "lowpass", 400, .4); actualizarTodo(); return;   // fuego apagado: baja
+    }
+    if (fuego > 0) { sfx.rasguno(); reiniciar(q); actualizarTodo(); return; }   // le prendiste el fuego: se va
+    if (at.t >= 4) { sfx.gas(); gasT = 6; document.getElementById("gas").classList.add("activo"); reiniciar(q); actualizarTodo(); }   // tira el gas y se va
+    return;
+  }
+  if (q === "ciervo") {
+    if (postigos) { if (at.t >= 1) { reiniciar(q); actualizarTodo(); } return; }
+    // primero golpea el vidrio (aviso), a los 5 s lo rompe y entra
+    const golpes = [0.3, 1.5, 2.6, 3.6, 4.4];
+    at.gv = at.gv || 0;
+    if (at.gv < golpes.length && at.t >= golpes[at.gv]) { at.gv++; sfx.vidrio(); sacudirVentana(); }
+    if (at.t >= 5 && !at.roto) { at.roto = true; sfx.romperVidrio(); sacudirVentana(); setTimeout(() => { if (jugando) morir(q); }, 450); }
+    return;
+  }
+  if (q === "mapache") {
+    if (luzT) { reiniciar(q); actualizarTodo(); return; }
+    if (trampillaTrabada) { if (at.t >= 1) { reiniciar(q); actualizarTodo(); } return; }
+    if (at.t >= 5) { energia = Math.max(0, energia - 7); sfx.rasguno(); actualizarHud(); reiniciar(q); actualizarTodo(); if (energia <= 0) corteEnergia(); }   // roba 7% de energía
+  }
+}
+function sacudirVentana(){
+  const v = document.getElementById("ventanaCaja");
+  v.animate([{ transform:"translate(0,0)" }, { transform:"translate(-5px,2px)" }, { transform:"translate(4px,-2px)" }, { transform:"translate(0,0)" }], { duration:180 });
+}
+function romperPuerta(l){
+  puertaRota[l] = true;
+  if (l === "Izq") puertaIzq = false; else puertaDer = false;   // queda abierta el resto de la noche
+  ruido(.9, "lowpass", 900, 1, .002); tono(90, 30, .6, .7, "square"); sacudir(l);
+  actualizarTodo();
+}
+function sacudir(l){
+  const v = document.getElementById(l === "Izq" ? "vIzq" : "vDer");
+  v.classList.remove("golpe"); void v.offsetWidth; v.classList.add("golpe");
+}
+
+/* ---------- murciélago: traba una puerta 6 segundos ---------- */
+function tickMurcielago(dt){
+  if (!elenco(nocheActual).includes("murcielago")) return;      // no tiene recorrido: se fija si esa noche está
+  murcT += dt; if (murcT < 20) return; murcT = 0;
+  const prob = [.3, .4, .45, .5, .6, .65][nocheActual - 1];
+  if (Math.random() > prob) return;
+  const l = Math.random() < .5 ? "Izq" : "Der";
+  bloqueo[l] = 6; sfx.aleteo(); actualizarTodo();
+}
+/* ---------- zorrino: baja por la chimenea y tira el gas ---------- */
+function tickZorrino(dt){
+  if (!elenco(nocheActual).includes("zorrino")) return;
+  if (gasT > 0) { gasT -= dt; if (gasT <= 0) document.getElementById("gas").classList.remove("activo"); }
+  // el zorrino ahora recorre las cámaras con su patrón (ver PATRONES) y baja solo si llega al techo con el fuego apagado
+}
+function hayZorrino(){ return elenco(nocheActual).includes("zorrino"); }
+function hayCiervo(){ return MODO_FIJO || elenco(nocheActual).includes("ciervo"); }     // postigos desde la noche del ciervo
+function hayMapache(){ return MODO_FIJO || elenco(nocheActual).includes("mapache"); }   // trampilla desde la noche del mapache
+function echarLena(directo){
+  if (MODO_FIJO && troncos <= 0) { troncos = TRONCOS_NOCHE; actualizarPila(); return; }   // en el modo fijo la pila se vuelve a llenar para seguir probando
+  if ((!jugando && !MODO_FIJO) || sinEnergia || (!directo && (camAbiertas || vista !== -1)) || (!hayZorrino() && !MODO_FIJO)) return;
+  if (troncos <= 0) { ruido(.15, "lowpass", 300, .2); return; }   // no quedan troncos
+  troncos--; actualizarPila();
+  const pl = document.getElementById("btnLena"), vista0 = pl.parentElement;
+  const v = document.createElement("img"); v.className = "troncoVolando"; v.src = IMG_TRONCO;
+  v.style.left = "88%"; v.style.top = "60%"; v.style.width = "4.2%"; vista0.appendChild(v);
+  v.animate([{ left:"88%", top:"60%", transform:"rotate(0)" }, { left:"78%", top:"48%", transform:"rotate(160deg)", offset:.5 }, { left:"67%", top:"62%", transform:"rotate(320deg)", opacity:.2 }], { duration:550, easing:"ease-in" }).onfinish = () => v.remove();
+  setTimeout(() => { fuego = Math.min(FUEGO_MAX, fuego + FUEGO_SEG); ruido(.5, "lowpass", 700, .35); setTimeout(() => ruido(.3, "highpass", 2000, .15), 180); actualizarTodo(); }, 520);
+  actualizarTodo();
+}
+function toggleTrampilla(directo){
+  if (!hayMapache()) return;
+  if ((!jugando && !MODO_FIJO) || sinEnergia || (!directo && (camAbiertas || vista !== 0))) return;
+  trampillaTrabada = !trampillaTrabada; sonar(trampillaTrabada ? "puertaCerrada" : "puertaAbierta", .6); actualizarTodo();
+}
+function actualizarFuego(){
+  const f = document.getElementById("fuegoChimenea");
+  f.style.display = fuego > 0 ? "block" : "none"; f.style.opacity = fuego > 0 ? (.35 + .65 * Math.min(1, fuego / 8)).toFixed(2) : 0;   // se achica los últimos segundos
+  const b = document.getElementById("barraFuego"); b.style.width = (fuego / FUEGO_MAX * 100) + "%"; b.style.background = fuego > 20 ? "#f80" : fuego > 8 ? "#c50" : "#733";
+  document.getElementById("filaFuego").style.display = hayZorrino() ? "flex" : "none";
+}
+function espantarZorrino(){ }   // ya no se espanta tocándolo
+/* ---------- búho (noche 6): apaga las cámaras de a una ---------- */
+function tickBuho(dt){
+  if (reiniciando > 0) return;                                   // rompe cámaras todas las noches
+  buhoT += dt; if (buhoT < BUHO_CADA(nocheActual)) return; buhoT = 0;
+  if (A.buho) return;                                            // noche 6: mientras está en la cabaña no rompe nada
+  const noche6 = elenco(nocheActual).includes("buho");
+  let libres = Object.keys(IMG.cam).filter(c => !camApagadas.has(c));
+  if (!libres.length) return;
+  if (noche6 && libres.length > 1) libres = libres.filter(c => c !== "cam05");   // noche 6: el muelle es siempre la última que rompe
+  const c = libres[Math.floor(Math.random() * libres.length)];
+  camApagadas.add(c); sfx.buho(); actualizarCamara();
+  if (camApagadas.size >= 9 && noche6) {                         // rompió el muelle (la 9ª): aparece en la cabaña, de frente
+    A.buho = { pos:"oficina", ataque:{ t:0, golpes:0, visto:0 } };
+    cerrarCamaras(); actualizarTodo();                         // aparece de frente: si estás mirando una puerta no lo ves
+  }
+}
+const sinSenalEn = c => camApagadas.has(c);
+function reiniciarCamaras(){ if (!camAbiertas || reiniciando > 0 || !sinSenalEn(camActual)) return; reiniciando = 5; camReinicio = camActual; sfx.estatica(); actualizarCamara(); }
+
+/* ---------- corte de energía ---------- */
+function corteEnergia(){
+  if (sinEnergia) return; sinEnergia = true;
+  puertaIzq = puertaDer = postigos = luzT = mascara = trampillaTrabada = false; cerrarCamaras(); actualizarTodo();
+  document.getElementById("ofiStage").style.filter = "brightness(0)";
+  // sin energía el juego sigue igual pero a oscuras y sin defensas: cada uno ataca con su tiempo normal
+
+}
+
+/* ======================= HORA Y FINAL ======================= */
+function avanzarHora(){
+  hora++; document.getElementById("hora").textContent = ["12 AM","1 AM","2 AM","3 AM","4 AM","5 AM","6 AM"][hora];
+  if (hora < 6) return;
+  jugando = false; sonar("alarma"); cerrarCamaras(); ocultarJuego();
+  if (nocheActual < 6) {
+    const pasada = nocheActual; nocheActual++;
+    const nuevoParque = pasada === 3 && !parqueDesbloqueado(); if (pasada >= 3) desbloquearParque();
+    mostrarPantalla("6:00 AM", "SOBREVIVISTE A LA NOCHE " + pasada + (pasada === 5 ? "<br><span style='color:#ff0'>¡NOCHE 6 DESBLOQUEADA!</span>" : "") + (nuevoParque ? "<br><span style='color:#3f6'>¡MODO PARQUE 3D DESBLOQUEADO EN EL MENÚ!</span>" : ""),
+      [["CONTINUAR A LA NOCHE " + nocheActual, empezarNoche], ["MENÚ", volverMenu]]);
+  } else {
+    try { sessionStorage.setItem("fnod3_buho", "1"); } catch(e) {}
+    const fb = document.querySelector('[data-img="buho"]'); fb.classList.remove("sombra"); fb.closest(".ficha").querySelector("h3").textContent = "STRIX"; fb.closest(".ficha").querySelector(".ficha-desc").style.display = "";
+    mostrarPantalla("¡ERES LIBRE!", "Sobreviviste al Bosque Encantado.", [["CRÉDITOS / VOLVER AL MENÚ", mostrarCreditos]]);
+  }
+}
+function morir(q){
+  if (!jugando) return;
+  jugando = false; cerrarCamaras(); ocultarJuego();
+  const js = document.getElementById("jumpscare"), im = document.getElementById("jsImg"), fl = document.getElementById("jsFlash");
+  const pantallaMuerte = () => mostrarPantalla("ESTÁS MUERTO", NOMBRES[q] + " TE ATRAPÓ", [["REINTENTAR NOCHE " + nocheActual, empezarNoche], ["MENÚ", volverMenu]]);
+  if (JSV[q]) {                                                 // el video ya trae su propio susto: va directo
+    const v = document.getElementById("jsVideo"); let fin = false;
+    const terminar = () => { if (fin) return; fin = true; v.pause(); v.onended = null; v.style.display = "none"; js.style.display = "none"; pantallaMuerte(); };
+    im.style.display = "none"; v.style.display = "block"; js.style.display = "block";
+    v.muted = muteado; v.onended = terminar; v.src = videoCache[q] || JSV[q]; v.currentTime = 0;
+    v.play().catch(terminar); setTimeout(terminar, 15000);      // por si el video se traba (los videos duran menos de 10 s)
+    return;
+  }
+  im.style.display = "block";
+  im.src = IMG[q]; js.style.display = "block"; sfx.grito();
+  im.animate([{ transform:"translate(-50%,-50%) scale(.45)" }, { transform:"translate(-52%,-48%) scale(1.6)" }, { transform:"translate(-48%,-51%) scale(2.1)" }, { transform:"translate(-50%,-50%) scale(2.3)" }],
+             { duration:900, easing:"ease-in", fill:"forwards" });
+  fl.animate([{ opacity:0 }, { opacity:.7 }, { opacity:0 }, { opacity:.5 }, { opacity:0 }], { duration:900 });
+  setTimeout(() => { js.style.display = "none"; pantallaMuerte(); }, 1500);
+}
+function ocultarJuego(){
+  ["juego","hud","btnCams","btnOficina","btnMascara","danoPuerta"].forEach(id => document.getElementById(id).style.display = "none");
+  document.getElementById("gas").classList.remove("activo");
+  document.getElementById("ofiStage").style.filter = "";
+}
+function mostrarPantalla(t, txt, botones){
+  const p = document.getElementById("pantalla"); p.style.display = "flex";
+  document.getElementById("pTitulo").textContent = t; document.getElementById("pTexto").innerHTML = txt;
+  const b = document.getElementById("pBotones"); b.innerHTML = "";
+  botones.forEach(([n, fn], i) => { const x = document.createElement("button"); x.className = "btn-menu" + (i ? " sec" : ""); x.textContent = n; x.onclick = fn; b.appendChild(x); });
+}
+/* ---------- presentación (pantallas con Anterior / Siguiente) ---------- */
+let pantActual = 0;
+const pants = () => document.querySelectorAll("#menu .pant");
+function buhoDesbloqueado(){ try { return sessionStorage.getItem("fnod3_buho") === "1"; } catch(e) { return false; } }
+function mostrarPant(i){
+  const p = pants(); pantActual = Math.max(0, Math.min(p.length - 1, i));
+  p.forEach((x, k) => x.classList.toggle("activa", k === pantActual));
+  document.getElementById("navAnt").style.visibility = pantActual > 0 ? "visible" : "hidden";
+  document.getElementById("navSig").style.visibility = pantActual < p.length - 1 ? "visible" : "hidden";
+}
+function pasarPant(d){
+  activarPantallaCompleta();
+  // música del menú: arranca con el primer "Siguiente"; si terminó (se jugó una noche), vuelve a arrancar al salir de la primera pantalla
+  if (pantActual === 0 && d > 0) arrancarMusica();
+  mostrarPant(pantActual + d);
+}
+let musicaTerminada = false, musicaFade = null;
+function arrancarMusica(){
+  const m = audios.cancion; if (!m || muteado) return;
+  if (musicaFade) { clearInterval(musicaFade); musicaFade = null; }
+  if (musicaTerminada || m.paused) { musicaTerminada = false; m.loop = true; m.volume = .7; if (m.paused) { m.currentTime = 0; m.play().catch(() => {}); } }
+}
+function pararMusica(){
+  const m = audios.cancion; if (!m || m.paused) { musicaTerminada = true; return; }
+  musicaTerminada = true; const v0 = m.volume; let paso = 0;
+  if (musicaFade) clearInterval(musicaFade);
+  musicaFade = setInterval(() => { paso++; m.volume = Math.max(0, v0 * (1 - paso / 15)); if (paso >= 15) { clearInterval(musicaFade); musicaFade = null; m.pause(); } }, 60);
+}
+/* pantalla completa y celular acostado (como en el 1 y el 2) */
+function activarPantallaCompleta(){
+  const el = document.documentElement;
+  const pedir = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+  if (pedir && !document.fullscreenElement && !document.webkitFullscreenElement) { try { const r = pedir.call(el); if (r && r.catch) r.catch(() => {}); } catch(e) {} }
+  if (screen.orientation && screen.orientation.lock) screen.orientation.lock("landscape").catch(() => {});
+}
+document.addEventListener("click", e => { if (document.getElementById("loginScreen").style.display === "none") activarPantallaCompleta(); });
+(function prepararFichas(){
+  document.querySelectorAll("[data-img]").forEach(im => im.src = IMG[im.dataset.img]);
+  const b = document.querySelector('[data-img="buho"]');
+  if (!buhoDesbloqueado()) { b.classList.add("sombra"); b.closest(".ficha").querySelector("h3").textContent = "???"; b.closest(".ficha").querySelector(".ficha-desc").style.display = "none"; }
+  mostrarPant(0);
+})();
+function volverMenu(){
+  mostrarPant(pants().length - 1);
+  document.getElementById("pantalla").style.display = "none";
+  document.getElementById("menu").style.display = "flex";
+  document.getElementById("noche-titulo").textContent = "NOCHE " + nocheActual;
+}
+
+/* ======================= CONTROLES ======================= */
+function girar(d){ if (!jugando && !MODO_FIJO) return; if (camAbiertas) return; vista = Math.max(-1, Math.min(1, vista + d)); actualizarTodo(); }
+function accionVista(lado){
+  // como en el 2: solo funciona si estás mirando esa pared (por teclado también) y nunca desde las cámaras
+  if ((!jugando && !MODO_FIJO) || camAbiertas || sinEnergia) return;
+  if (typeof lado === "number" && lado !== vista) return;
+  const v = vista;
+  if (v === 0) { if (!hayCiervo()) return; postigos = !postigos; sonar(postigos ? "puertaCerrada" : "puertaAbierta", .8); }
+  if (v === -1) { if (puertaRota.Izq) return; if (bloqueo.Izq > 0) return sfx.aleteo(); puertaIzq = !puertaIzq; sonar(puertaIzq ? "puertaCerrada" : "puertaAbierta"); }
+  if (v === 1) { if (puertaRota.Der) return; if (bloqueo.Der > 0) return sfx.aleteo(); puertaDer = !puertaDer; sonar(puertaDer ? "puertaCerrada" : "puertaAbierta"); }
+  actualizarTodo();
+}
+function toggleLuzTrampilla(){ if ((!jugando && !MODO_FIJO) || camAbiertas || sinEnergia || vista !== 0) return; luzT = !luzT; sonar(luzT ? "luzON" : "luzOFF"); actualizarTodo(); }
+const mascaraUsable = () => !camAbiertas && (vista !== 0 || mascara || (A.buho && A.buho.pos === "oficina"));   // en las paredes de las puertas, o de frente si está el búho
+function toggleMascara(){ if ((!jugando && !MODO_FIJO) || sinEnergia || !mascaraUsable()) return; mascara = !mascara; if (mascara) cerrarCamaras(); ruido(.25, "lowpass", 500, .3); actualizarTodo(); }
+function abrirCamaras(c){
+  if ((!jugando && !MODO_FIJO) || sinEnergia || mascara) return;
+  if (c) camActual = c;
+  camAbiertas = true; document.getElementById("camaras").classList.add("abiertas");
+  actualizarCamara(); actualizarBotones(); sfx.estatica();
+}
+function cerrarCamaras(){ camAbiertas = false; document.getElementById("camaras").classList.remove("abiertas"); actualizarBotones(); }
+window.addEventListener("keydown", e => {
+  if (document.getElementById("loginScreen").style.display !== "none") return;
+  if (!jugando && !MODO_FIJO) return;
+  const k = e.key.toLowerCase();
+  if (k === "enter" || e.code === "NumpadEnter") { e.preventDefault(); camAbiertas ? cerrarCamaras() : abrirCamaras(); return; }
+  if (k >= "1" && k <= "9") return abrirCamaras("cam0" + k);
+  // acciones rápidas: cada una funciona solo mirando su lugar (como en el 2)
+  if (k === "q") return accionVista(-1);                        // puerta izquierda
+  if (k === "e") return accionVista(1);                         // puerta derecha
+  if (k === "d") return accionVista(0);                         // postigos de la ventana
+  if (k === "a") return toggleTrampilla();                      // trampilla (donde en el 1 y el 2 estaba la luz izquierda)
+  if (k === "r") return reiniciarCamaras();                       // R: reiniciar la cámara que estás mirando
+  if (k === "f") return echarLena();                            // leña: F de fuego
+  if (k === " " || k === "m") { e.preventDefault(); return toggleMascara(); }   // máscara
+  if (camAbiertas) return;
+  if (k === "arrowleft") girar(-1);
+  if (k === "arrowright") girar(1);
+  if (k === "o" && MODO_FIJO) { fijoOso = fijoOso === "Izq" ? "Der" : "Izq"; actualizarTodo(); }
+});
+
+/* ======================= DIBUJO ======================= */
+function actualizarHud(){
+  document.getElementById("energia").textContent = Math.ceil(energia) + "%";
+  const b = document.querySelector("#energiaBar i"); b.style.width = energia + "%"; b.style.background = energia > 50 ? "#3c3" : energia > 20 ? "#cc3" : "#c33";
+}
+function actualizarBotones(){
+  const enJuego = jugando || MODO_FIJO;
+  document.getElementById("btnCams").style.display = enJuego && !camAbiertas && !mascara ? "block" : "none";
+  document.getElementById("btnOficina").style.display = enJuego && camAbiertas ? "block" : "none";
+  document.getElementById("btnMascara").style.display = enJuego && mascaraUsable() ? "block" : "none";
+  document.getElementById("btnPostigos").style.display = hayCiervo() ? "block" : "none";
+  document.getElementById("btnTrampilla").style.display = hayMapache() ? "block" : "none";
+}
+function actualizarTodo(){
+  // vistas
+  ["vIzq","vFrente","vDer"].forEach((id, i) => document.getElementById(id).classList.toggle("activa", i - 1 === vista));
+  document.getElementById("flechaIzq").style.display = vista > -1 ? "block" : "none";
+  document.getElementById("flechaDer").style.display = vista < 1 ? "block" : "none";
+  document.getElementById("imgFrente").src = postigos ? IMG.frenteC : IMG.frenteA;
+  document.getElementById("imgIzq").src = puertaIzq ? IMG.izqC : IMG.izqA;
+  document.getElementById("imgDer").src = puertaDer ? IMG.derC : IMG.derA;
+  document.getElementById("btnPostigos").classList.toggle("on", postigos);
+  document.getElementById("btnPuertaIzq").classList.toggle("on", puertaIzq);
+  document.getElementById("btnPuertaDer").classList.toggle("on", puertaDer);
+  for (const l of ["Izq","Der"]) {
+    const b = document.getElementById("btnPuerta" + l);
+    b.disabled = bloqueo[l] > 0 || sinEnergia || puertaRota[l];
+    b.textContent = puertaRota[l] ? "ROTA" : (l === "Izq" ? "PUERTA (Q)" : "PUERTA (E)");
+    b.title = puertaRota[l] ? "" : "Golpes que aguanta: " + (GOLPES_PUERTA - golpesPuerta[l]);
+    // barra de daño: verde sin daño → rojo cuando está por romperse
+    const d = Math.min(1, golpesPuerta[l] / GOLPES_PUERTA), bar = document.getElementById("dano" + l);
+    bar.style.width = (d * 100) + "%"; bar.style.background = "hsl(" + Math.round(120 * (1 - d)) + ",75%,45%)";
+    document.getElementById("rota" + l).textContent = puertaRota[l] ? "ROTA" : "";
+  }
+  document.getElementById("btnMascara").classList.toggle("on", mascara);
+  document.getElementById("btnMascara").disabled = sinEnergia;
+  document.getElementById("mascaraNegra").style.display = mascara ? "block" : "none";
+  // quién está en cada entrada de la cabaña
+  const en = p => Object.keys(A).find(q => A[q].pos === p);
+  for (const l of ["Izq","Der"]) {
+    // el OSO entra y se para ADENTRO de la cabaña, en la puerta (ahí va la máscara)
+    // el lobo y el zorro se quedan AFUERA, en el porche: se ven por el hueco de la puerta abierta
+    const q = MODO_FIJO ? null : en("p" + l);
+    const osoAca = MODO_FIJO ? fijoOso === l : q === "oso";
+    const deAfuera = MODO_FIJO ? (l === "Izq" ? "zorro" : "lobo") : (q && q !== "oso" ? q : null);
+    const im = document.getElementById("anim" + l), fu = document.getElementById("fuera" + l);
+    im.classList.add("adentro"); im.src = IMG.oso;
+    im.style.display = osoAca && !puertaCerrada(l) ? "block" : "none";
+    fu.style.display = deAfuera && !puertaCerrada(l) ? "block" : "none";
+    if (deAfuera) { fu.src = IMG[deAfuera]; fu.style.opacity = deAfuera === "zorro" ? .55 : 1; }
+    document.getElementById("bat" + l).style.display = MODO_FIJO || bloqueo[l] > 0 ? "block" : "none";
+  }
+  document.getElementById("ciervoVentana").style.display = (MODO_FIJO || en("ventana")) && !postigos ? "block" : "none";
+  const mp = MODO_FIJO || en("trampilla");
+  const abierta = mp && !trampillaTrabada;                       // el mapache la abre desde abajo
+  document.getElementById("trampillaAbierta").style.display = abierta ? "block" : "none";
+  document.getElementById("btnTrampilla").classList.toggle("on", trampillaTrabada);
+  document.getElementById("btnTrampilla").disabled = sinEnergia;
+  document.getElementById("btnLena").style.display = hayZorrino() || MODO_FIJO ? "block" : "none";
+  if (sinEnergia) document.getElementById("btnLena").setAttribute("disabled", ""); else document.getElementById("btnLena").removeAttribute("disabled");
+  actualizarFuego();
+  document.getElementById("mapacheTrampilla").style.display = abierta && !luzT ? "block" : "none";
+  document.getElementById("brilloTrampilla").style.display = abierta && !luzT ? "block" : "none";
+  document.getElementById("luzTrampilla").style.display = luzT ? "block" : "none";
+  document.getElementById("buhoOficina").style.display = !MODO_FIJO && A.buho && A.buho.pos === "oficina" ? "block" : "none";
+  document.getElementById("zorrinoChimenea").style.display = MODO_FIJO || (A.zorrino && A.zorrino.ataque && A.zorrino.ataque.abajo) ? "block" : "none";
+  actualizarCamara(); actualizarBotones();
+}
+function actualizarCamara(){
+  document.getElementById("camImg").src = IMG.cam[camActual];
+  document.getElementById("camLabel").textContent = "CAM " + camActual.slice(3);
+  document.querySelectorAll(".cam-btn").forEach(b => { b.classList.toggle("actual", b.id === "b" + camActual); b.classList.toggle("apagada", sinSenalEn(b.id.slice(1))); });
+  const apagada = sinSenalEn(camActual);
+  const reiniciandoEsta = reiniciando > 0 && camReinicio === camActual;
+  document.getElementById("sinSenal").style.display = apagada ? "flex" : "none";
+  document.querySelector("#sinSenal span").textContent = reiniciandoEsta ? "REINICIANDO... " + Math.ceil(reiniciando) : "SIN SEÑAL";
+  const br = document.getElementById("btnReiniciar");
+  br.style.display = "block";
+  br.disabled = !apagada || reiniciandoEsta;
+  document.querySelectorAll(".anim").forEach(im => {
+    const q = im.dataset.q;
+    let ver = MODO_FIJO ? camarasDe(q).has(camActual) : (A[q] && A[q].pos === camActual);
+    if (!MODO_FIJO && A[q]) {                                   // en el porche, a punto de entrar
+      const pz = A[q].pos, cp = pz === "pIzq" ? "cam01" : pz === "pDer" ? "cam08" : null;
+      if (cp === camActual && (q !== "oso" || puertaCerrada(puertaDe(pz)))) ver = true;
+    }
+    if (q === "murcielago") ver = false;                         // el murciélago solo aparece en la cabaña
+    if (q === "buho") ver = false;                               // al búho nunca se lo ve en las cámaras: la tapa con estática
+    im.style.display = ver ? "block" : "none";
+    const p = (POS_CAM[camActual] && POS_CAM[camActual][q]) || POS_BASE[q];
+    im.style.left = p[0] + "%"; im.style.bottom = p[1] + "%"; im.style.height = p[2] + "%";
+    im.style.opacity = q === "zorro" ? .5 : 1;   // el zorro se camufla: medio transparente en todas las cámaras
+  });
+}
+
+/* ---------- ruido y cortes de señal de las cámaras ---------- */
+(function ruido(){
+  const cvs = [document.getElementById("ruidoCam"), document.getElementById("ruidoSS")];
+  setInterval(() => {
+    if (!camAbiertas) return;
+    for (const cv of cvs) { const c = cv.getContext("2d"), im = c.createImageData(cv.width, cv.height);
+      for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i+1] = im.data[i+2] = v; im.data[i+3] = 255; }
+      c.putImageData(im, 0, 0); }
+  }, 70);
+  (function corte(){ setTimeout(() => { const s = document.getElementById("camStage");
+    if (camAbiertas) { s.classList.add("corte"); setTimeout(() => s.classList.remove("corte"), 90 + Math.random() * 140); } corte(); }, 2500 + Math.random() * 4500); })();
+})();
+
+// cámaras por donde pasa cada uno según sus recorridos (en el modo fijo cada uno se ve solo ahí)
+function camarasDe(q){
+  const set = new Set();
+  for (const ruta of Object.values(PATRONES[q] || {})) for (const c of ruta) {
+    if (c === "pIzq") set.add("cam01"); else if (c === "pDer") set.add("cam08"); else if (/^cam/.test(c)) set.add(c); else if (/^\d\d$/.test(c)) set.add("cam" + c);
+  }
+  return set;
+}
+if (MODO_FIJO) {   // para acomodar: todo visible y quieto
+  document.getElementById("loginScreen").style.display = "none";
+  document.getElementById("menu").style.display = "none";
+  document.getElementById("juego").style.display = "block";
+  document.getElementById("btnMascara").style.display = "block";
+  nocheActual = 6; A = {}; fuego = FUEGO_MAX; actualizarTodo();   // en el modo fijo el fuego arranca prendido para verlo
+  document.getElementById("hud").style.display = "flex"; document.getElementById("danoPuerta").style.display = "block"; document.getElementById("nocheHud").textContent = nocheActual; energia = 100; hora = 0; actualizarHud();   // la barra de arriba también, para ver dónde queda
+}
+</script>
+<!-- CRÉDITOS -->
+<div id="creditsScreen">
+  <div class="credits-container">
+    <h1>CRÉDITOS</h1>
+    <p><strong>Desarrollador</strong><br>Jesús Melgarejo</p>
+    <p><strong>Con la ayuda de</strong><br>Benjamín (8 años)</p>
+    <p><strong>Diseño y Concepto</strong><br>Five Nights of Darkness 3</p>
+    <p><strong>Programación</strong><br>HTML · CSS · JavaScript</p>
+    <p><strong>Sonidos</strong><br>Efectos personalizados y recursos libres</p>
+    <p><strong>Inspiración</strong><br>Five Nights at Freddy's</p>
+    <p class="fin">UN PROYECTO HECHO EN FAMILIA</p>
+  </div>
+  <button id="btnCreditos" onclick="cerrarCreditos()">VOLVER AL MENÚ</button>
+</div>
+<iframe id="parque" allow="autoplay; fullscreen" title="Modo Parque 3D"></iframe>
+<script>
+/* MODO PARQUE 3D: se desbloquea al pasar la noche 3. Se abre encima del menú, así al volver seguís en la noche donde estabas */
+function parqueDesbloqueado(){ try { return localStorage.getItem("fnod3_parque") === "1"; } catch(e) { return false; } }
+function desbloquearParque(){ try { localStorage.setItem("fnod3_parque", "1"); } catch(e) {} mostrarBotonParque(); }
+let parqueAvisoT = null;
+function mostrarBotonParque(){ const b = document.getElementById("btnParque"), ok = parqueDesbloqueado();   // siempre visible: con candado hasta pasar la noche 3
+  b.classList.toggle("bloqueado", !ok); b.textContent = ok ? "🌲 MODO PARQUE 3D" : "🔒 MODO PARQUE 3D"; }
+function mostrarCreditos(){                                   // al terminar la noche 6, como en el 1 y el 2
+  document.getElementById("pantalla").style.display = "none";
+  const c = document.getElementById("creditsScreen"), t = c.querySelector(".credits-container");
+  t.style.animation = "none"; void t.offsetWidth; t.style.animation = "";   // los créditos arrancan de abajo cada vez
+  c.style.display = "flex";
+}
+function cerrarCreditos(){ document.getElementById("creditsScreen").style.display = "none"; volverMenu(); mostrarPant(0); }   // vuelve al principio del menú (el título), como en el 1 y el 2
+function abrirParque(){
+  if (!parqueDesbloqueado()) {                                   // bloqueado: avisa cómo se desbloquea
+    const b = document.getElementById("btnParque"); b.textContent = "🔒 PASÁ LA NOCHE 3";
+    clearTimeout(parqueAvisoT); parqueAvisoT = setTimeout(mostrarBotonParque, 2000); return; }
+  pararMusica();
+  const f = document.getElementById("parque"); f.src = "parque.html?v=" + Date.now(); f.style.display = "block"; f.focus();
+}
+function cerrarParque(){
+  const f = document.getElementById("parque"); f.style.display = "none"; f.src = "about:blank";   // se cierra del todo (libera la memoria del 3D)
+  volverMenu(); arrancarMusica();
+}
+addEventListener("message", e => { if (e.data === "fnod3_cerrarParque") cerrarParque(); });
+mostrarBotonParque();
+</script>
+</body>
+</html>
